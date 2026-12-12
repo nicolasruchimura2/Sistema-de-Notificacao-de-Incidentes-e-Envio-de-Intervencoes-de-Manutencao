@@ -1,0 +1,275 @@
+# ==============================================================================
+# Docker Compose — Sistema Distribuído de Notificação de Incidentes do Campus
+#
+# Arquitetura:
+#   - 1× API Gateway / Load Balancer (Nginx :8080)
+#   - 1× Users Service + PostgreSQL dedicado (users-db)
+#   - 2× Incidents Service (Load Balanced + Outbox Relay) + PostgreSQL dedicado (incidents-db)
+#   - 2× Notifications Service (Competing Consumers) + PostgreSQL dedicado (notifications-db)
+#   - 1× RabbitMQ Broker (AMQP :5672 + Management UI :15672)
+# ==============================================================================
+
+services:
+  # ----------------------------------------------------------------------------
+  # Bases de Dados Isoladas (Database-per-Service)
+  # ----------------------------------------------------------------------------
+  users-db:
+    image: postgres:16-alpine
+    container_name: campus-users-db
+    environment:
+      POSTGRES_USER: ${USERS_DB_USER:-users_admin}
+      POSTGRES_PASSWORD: ${USERS_DB_PASS:-users_pass}
+      POSTGRES_DB: ${USERS_DB_NAME:-users_db}
+    volumes:
+      - users_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${USERS_DB_USER:-users_admin} -d ${USERS_DB_NAME:-users_db}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - campus-net
+
+  incidents-db:
+    image: postgres:16-alpine
+    container_name: campus-incidents-db
+    environment:
+      POSTGRES_USER: ${INCIDENTS_DB_USER:-incidents_admin}
+      POSTGRES_PASSWORD: ${INCIDENTS_DB_PASS:-incidents_pass}
+      POSTGRES_DB: ${INCIDENTS_DB_NAME:-incidents_db}
+    volumes:
+      - incidents_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${INCIDENTS_DB_USER:-incidents_admin} -d ${INCIDENTS_DB_NAME:-incidents_db}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - campus-net
+
+  notifications-db:
+    image: postgres:16-alpine
+    container_name: campus-notifications-db
+    environment:
+      POSTGRES_USER: ${NOTIFICATIONS_DB_USER:-notifications_admin}
+      POSTGRES_PASSWORD: ${NOTIFICATIONS_DB_PASS:-notifications_pass}
+      POSTGRES_DB: ${NOTIFICATIONS_DB_NAME:-notifications_db}
+    volumes:
+      - notifications_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${NOTIFICATIONS_DB_USER:-notifications_admin} -d ${NOTIFICATIONS_DB_NAME:-notifications_db}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - campus-net
+
+  # ----------------------------------------------------------------------------
+  # Message Broker Assíncrono (RabbitMQ + Management UI)
+  # ----------------------------------------------------------------------------
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: campus-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-campus}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-campus_pass}
+    ports:
+      - "${RABBITMQ_AMQP_PORT:-5672}:5672"
+      - "${RABBITMQ_MGMT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    networks:
+      - campus-net
+
+  # ----------------------------------------------------------------------------
+  # Microsserviço 1: Users Service
+  # ----------------------------------------------------------------------------
+  users-service:
+    build:
+      context: .
+      dockerfile: services/users_service/Dockerfile
+    container_name: campus-users-service
+    environment:
+      SERVICE_NAME: users-service
+      INSTANCE_ID: users-service-1
+      ROOT_PATH: /api/users
+      DATABASE_URL: postgresql+asyncpg://${USERS_DB_USER:-users_admin}:${USERS_DB_PASS:-users_pass}@users-db:5432/${USERS_DB_NAME:-users_db}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-in-production-campus-jwt-secret-key-2026}
+      JWT_EXPIRES_MINUTES: ${JWT_EXPIRES_MINUTES:-60}
+    depends_on:
+      users-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - campus-net
+
+  # ----------------------------------------------------------------------------
+  # Microsserviço 2: Incidents Service (2 réplicas — Load Balanced + Outbox)
+  # ----------------------------------------------------------------------------
+  incidents-service-1:
+    build:
+      context: .
+      dockerfile: services/incidents_service/Dockerfile
+    container_name: campus-incidents-service-1
+    environment:
+      SERVICE_NAME: incidents-service
+      INSTANCE_ID: incidents-service-1
+      ROOT_PATH: /api/incidents
+      DATABASE_URL: postgresql+asyncpg://${INCIDENTS_DB_USER:-incidents_admin}:${INCIDENTS_DB_PASS:-incidents_pass}@incidents-db:5432/${INCIDENTS_DB_NAME:-incidents_db}
+      USERS_SERVICE_URL: http://users-service:8000
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-campus}:${RABBITMQ_PASS:-campus_pass}@rabbitmq:5672/
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-in-production-campus-jwt-secret-key-2026}
+      USERS_CLIENT_TIMEOUT_SECONDS: ${USERS_CLIENT_TIMEOUT_SECONDS:-2.0}
+      USERS_CLIENT_MAX_RETRIES: ${USERS_CLIENT_MAX_RETRIES:-3}
+      USERS_CACHE_TTL_SECONDS: ${USERS_CACHE_TTL_SECONDS:-300}
+      OUTBOX_POLL_INTERVAL_SECONDS: ${OUTBOX_POLL_INTERVAL_SECONDS:-0.5}
+      OUTBOX_RETENTION_HOURS: ${OUTBOX_RETENTION_HOURS:-24}
+      OUTBOX_PRUNE_INTERVAL_SECONDS: ${OUTBOX_PRUNE_INTERVAL_SECONDS:-300}
+    depends_on:
+      incidents-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - campus-net
+
+  incidents-service-2:
+    build:
+      context: .
+      dockerfile: services/incidents_service/Dockerfile
+    container_name: campus-incidents-service-2
+    environment:
+      SERVICE_NAME: incidents-service
+      INSTANCE_ID: incidents-service-2
+      ROOT_PATH: /api/incidents
+      DATABASE_URL: postgresql+asyncpg://${INCIDENTS_DB_USER:-incidents_admin}:${INCIDENTS_DB_PASS:-incidents_pass}@incidents-db:5432/${INCIDENTS_DB_NAME:-incidents_db}
+      USERS_SERVICE_URL: http://users-service:8000
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-campus}:${RABBITMQ_PASS:-campus_pass}@rabbitmq:5672/
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-in-production-campus-jwt-secret-key-2026}
+      USERS_CLIENT_TIMEOUT_SECONDS: ${USERS_CLIENT_TIMEOUT_SECONDS:-2.0}
+      USERS_CLIENT_MAX_RETRIES: ${USERS_CLIENT_MAX_RETRIES:-3}
+      USERS_CACHE_TTL_SECONDS: ${USERS_CACHE_TTL_SECONDS:-300}
+      OUTBOX_POLL_INTERVAL_SECONDS: ${OUTBOX_POLL_INTERVAL_SECONDS:-0.5}
+      OUTBOX_RETENTION_HOURS: ${OUTBOX_RETENTION_HOURS:-24}
+      OUTBOX_PRUNE_INTERVAL_SECONDS: ${OUTBOX_PRUNE_INTERVAL_SECONDS:-300}
+    depends_on:
+      incidents-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - campus-net
+
+  # ----------------------------------------------------------------------------
+  # Microsserviço 3: Notifications Service (2 réplicas — Competing Consumers)
+  # ----------------------------------------------------------------------------
+  notifications-service-1:
+    build:
+      context: .
+      dockerfile: services/notifications_service/Dockerfile
+    container_name: campus-notifications-service-1
+    environment:
+      SERVICE_NAME: notifications-service
+      INSTANCE_ID: notifications-service-1
+      ROOT_PATH: /api/notifications
+      DATABASE_URL: postgresql+asyncpg://${NOTIFICATIONS_DB_USER:-notifications_admin}:${NOTIFICATIONS_DB_PASS:-notifications_pass}@notifications-db:5432/${NOTIFICATIONS_DB_NAME:-notifications_db}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-campus}:${RABBITMQ_PASS:-campus_pass}@rabbitmq:5672/
+      NOTIFICATION_MAX_RETRIES: ${NOTIFICATION_MAX_RETRIES:-3}
+      NOTIFICATION_RETRY_TTL_MS: ${NOTIFICATION_RETRY_TTL_MS:-5000}
+    depends_on:
+      notifications-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - campus-net
+
+  notifications-service-2:
+    build:
+      context: .
+      dockerfile: services/notifications_service/Dockerfile
+    container_name: campus-notifications-service-2
+    environment:
+      SERVICE_NAME: notifications-service
+      INSTANCE_ID: notifications-service-2
+      ROOT_PATH: /api/notifications
+      DATABASE_URL: postgresql+asyncpg://${NOTIFICATIONS_DB_USER:-notifications_admin}:${NOTIFICATIONS_DB_PASS:-notifications_pass}@notifications-db:5432/${NOTIFICATIONS_DB_NAME:-notifications_db}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-campus}:${RABBITMQ_PASS:-campus_pass}@rabbitmq:5672/
+      NOTIFICATION_MAX_RETRIES: ${NOTIFICATION_MAX_RETRIES:-3}
+      NOTIFICATION_RETRY_TTL_MS: ${NOTIFICATION_RETRY_TTL_MS:-5000}
+    depends_on:
+      notifications-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - campus-net
+
+  # ----------------------------------------------------------------------------
+  # API Gateway & Load Balancer (Nginx)
+  # ----------------------------------------------------------------------------
+  api-gateway:
+    image: nginx:1.27-alpine
+    container_name: campus-api-gateway
+    ports:
+      - "${GATEWAY_PORT:-8080}:80"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      users-service:
+        condition: service_started
+      incidents-service-1:
+        condition: service_started
+      incidents-service-2:
+        condition: service_started
+      notifications-service-1:
+        condition: service_started
+      notifications-service-2:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+      - campus-net
+
+networks:
+  campus-net:
+    driver: bridge
+
+volumes:
+  users_pgdata:
+  incidents_pgdata:
+  notifications_pgdata:
+  rabbitmq_data:

@@ -1,0 +1,94 @@
+name: CI — Testes Unitários e Integração Real (Docker Compose)
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+
+jobs:
+  unit-tests:
+    name: Pytest & Verificação de Sintaxe
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Instalar dependências de teste
+        run: pip install -r requirements-dev.txt
+
+      - name: Verificar compilação de todos os ficheiros Python
+        run: |
+          python - <<'EOF'
+          import pathlib, py_compile
+          for path in pathlib.Path(".").rglob("*.py"):
+              if ".venv" not in path.parts:
+                  py_compile.compile(str(path), doraise=True)
+          print("Todos os ficheiros Python compilaram sem erros.")
+          EOF
+
+      - name: Executar suíte pytest (JWT, RBAC, máquina de estados, OCC, UsersClient, eventos)
+        run: pytest
+
+  integration-tests:
+    name: Testes de Integração Reais (Docker Compose + 4 Demos)
+    runs-on: ubuntu-latest
+    needs: [unit-tests]
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Validar docker-compose.yml
+        run: docker compose config --quiet
+
+      - name: Subir toda a stack distribuída
+        run: docker compose up -d --build
+
+      - name: Aguardar readiness dos 3 microsserviços e Gateway
+        run: |
+          python - <<'EOF'
+          import time, urllib.request
+          urls = [
+              "http://localhost:8080/health",
+              "http://localhost:8080/api/users/health/ready",
+              "http://localhost:8080/api/incidents/health/ready",
+              "http://localhost:8080/api/notifications/health/ready",
+          ]
+          deadline = time.monotonic() + 90
+          while time.monotonic() < deadline:
+              try:
+                  if all(urllib.request.urlopen(u, timeout=3).status == 200 for u in urls):
+                      print("Todos os serviços prontos!")
+                      break
+              except Exception:
+                  pass
+              time.sleep(2)
+          else:
+              raise SystemExit("Timeout a aguardar readiness dos serviços.")
+          EOF
+
+      - name: Executar Demo 1 — E2E, JWT e isolamento RBAC
+        run: python scripts/demo_e2e.py
+
+      - name: Executar Demo 2 — Coordenação (OCC + Idempotência)
+        run: python scripts/demo_concurrency.py
+
+      - name: Executar Demo 3 — Tolerância a Falhas (Fallback Cache + Outbox + Probes + DLQ)
+        run: python scripts/demo_fault_tolerance.py
+
+      - name: Executar Demo 4 — Escalabilidade (Nginx LB + Competing Consumers)
+        run: python scripts/demo_scalability.py
+
+      - name: Recolher logs em caso de falha
+        if: failure()
+        run: docker compose logs --tail=80
+
+      - name: Limpar containers e volumes
+        if: always()
+        run: docker compose down -v

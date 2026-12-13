@@ -74,8 +74,8 @@ services:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-campus}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-campus_pass}
     ports:
-      - "${RABBITMQ_AMQP_PORT:-5672}:5672"
-      - "${RABBITMQ_MGMT_PORT:-15672}:15672"
+      - "127.0.0.1:${RABBITMQ_AMQP_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_MGMT_PORT:-15672}:15672"
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     healthcheck:
@@ -99,8 +99,15 @@ services:
       INSTANCE_ID: users-service-1
       ROOT_PATH: /api/users
       DATABASE_URL: postgresql+asyncpg://${USERS_DB_USER:-users_admin}:${USERS_DB_PASS:-users_pass}@users-db:5432/${USERS_DB_NAME:-users_db}
-      JWT_SECRET: ${JWT_SECRET:-dev-only-change-in-production-campus-jwt-secret-key-2026}
+      JWT_PRIVATE_KEY_PATH: /var/lib/users-keys/jwt_private.pem
       JWT_EXPIRES_MINUTES: ${JWT_EXPIRES_MINUTES:-60}
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-dev-only-internal-service-key-campus-2026}
+      BOOTSTRAP_ADMIN_NAME: ${BOOTSTRAP_ADMIN_NAME:-Amina}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-amina@estga.pt}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-Admin1234*}
+      BOOTSTRAP_ADMIN_DEPARTMENT: ${BOOTSTRAP_ADMIN_DEPARTMENT:-Administração — ESTGA}
+    volumes:
+      - users_keys:/var/lib/users-keys
     depends_on:
       users-db:
         condition: service_healthy
@@ -128,10 +135,11 @@ services:
       DATABASE_URL: postgresql+asyncpg://${INCIDENTS_DB_USER:-incidents_admin}:${INCIDENTS_DB_PASS:-incidents_pass}@incidents-db:5432/${INCIDENTS_DB_NAME:-incidents_db}
       USERS_SERVICE_URL: http://users-service:8000
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-campus}:${RABBITMQ_PASS:-campus_pass}@rabbitmq:5672/
-      JWT_SECRET: ${JWT_SECRET:-dev-only-change-in-production-campus-jwt-secret-key-2026}
+      JWKS_URL: http://users-service:8000/.well-known/jwks.json
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-dev-only-internal-service-key-campus-2026}
       USERS_CLIENT_TIMEOUT_SECONDS: ${USERS_CLIENT_TIMEOUT_SECONDS:-2.0}
       USERS_CLIENT_MAX_RETRIES: ${USERS_CLIENT_MAX_RETRIES:-3}
-      USERS_CACHE_TTL_SECONDS: ${USERS_CACHE_TTL_SECONDS:-300}
+      USERS_CACHE_TTL_SECONDS: ${USERS_CACHE_TTL_SECONDS:-60}
       OUTBOX_POLL_INTERVAL_SECONDS: ${OUTBOX_POLL_INTERVAL_SECONDS:-0.5}
       OUTBOX_RETENTION_HOURS: ${OUTBOX_RETENTION_HOURS:-24}
       OUTBOX_PRUNE_INTERVAL_SECONDS: ${OUTBOX_PRUNE_INTERVAL_SECONDS:-300}
@@ -161,10 +169,11 @@ services:
       DATABASE_URL: postgresql+asyncpg://${INCIDENTS_DB_USER:-incidents_admin}:${INCIDENTS_DB_PASS:-incidents_pass}@incidents-db:5432/${INCIDENTS_DB_NAME:-incidents_db}
       USERS_SERVICE_URL: http://users-service:8000
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-campus}:${RABBITMQ_PASS:-campus_pass}@rabbitmq:5672/
-      JWT_SECRET: ${JWT_SECRET:-dev-only-change-in-production-campus-jwt-secret-key-2026}
+      JWKS_URL: http://users-service:8000/.well-known/jwks.json
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-dev-only-internal-service-key-campus-2026}
       USERS_CLIENT_TIMEOUT_SECONDS: ${USERS_CLIENT_TIMEOUT_SECONDS:-2.0}
       USERS_CLIENT_MAX_RETRIES: ${USERS_CLIENT_MAX_RETRIES:-3}
-      USERS_CACHE_TTL_SECONDS: ${USERS_CACHE_TTL_SECONDS:-300}
+      USERS_CACHE_TTL_SECONDS: ${USERS_CACHE_TTL_SECONDS:-60}
       OUTBOX_POLL_INTERVAL_SECONDS: ${OUTBOX_POLL_INTERVAL_SECONDS:-0.5}
       OUTBOX_RETENTION_HOURS: ${OUTBOX_RETENTION_HOURS:-24}
       OUTBOX_PRUNE_INTERVAL_SECONDS: ${OUTBOX_PRUNE_INTERVAL_SECONDS:-300}
@@ -196,6 +205,7 @@ services:
       ROOT_PATH: /api/notifications
       DATABASE_URL: postgresql+asyncpg://${NOTIFICATIONS_DB_USER:-notifications_admin}:${NOTIFICATIONS_DB_PASS:-notifications_pass}@notifications-db:5432/${NOTIFICATIONS_DB_NAME:-notifications_db}
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-campus}:${RABBITMQ_PASS:-campus_pass}@rabbitmq:5672/
+      JWKS_URL: http://users-service:8000/.well-known/jwks.json
       NOTIFICATION_MAX_RETRIES: ${NOTIFICATION_MAX_RETRIES:-3}
       NOTIFICATION_RETRY_TTL_MS: ${NOTIFICATION_RETRY_TTL_MS:-5000}
     depends_on:
@@ -223,6 +233,7 @@ services:
       ROOT_PATH: /api/notifications
       DATABASE_URL: postgresql+asyncpg://${NOTIFICATIONS_DB_USER:-notifications_admin}:${NOTIFICATIONS_DB_PASS:-notifications_pass}@notifications-db:5432/${NOTIFICATIONS_DB_NAME:-notifications_db}
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-campus}:${RABBITMQ_PASS:-campus_pass}@rabbitmq:5672/
+      JWKS_URL: http://users-service:8000/.well-known/jwks.json
       NOTIFICATION_MAX_RETRIES: ${NOTIFICATION_MAX_RETRIES:-3}
       NOTIFICATION_RETRY_TTL_MS: ${NOTIFICATION_RETRY_TTL_MS:-5000}
     depends_on:
@@ -249,6 +260,7 @@ services:
       - "${GATEWAY_PORT:-8080}:80"
     volumes:
       - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./frontend:/usr/share/nginx/html:ro
     depends_on:
       users-service:
         condition: service_started
@@ -270,6 +282,7 @@ networks:
 
 volumes:
   users_pgdata:
+  users_keys:
   incidents_pgdata:
   notifications_pgdata:
   rabbitmq_data:

@@ -1,0 +1,161 @@
+### =============================================================================
+### Exemplos de Pedidos REST — Sistema Distribuído de Incidentes do Campus
+### Compatível com VS Code REST Client / IntelliJ HTTP Client (via Gateway :8080)
+### =============================================================================
+
+@gateway = http://localhost:8080
+
+### 1. Healthchecks (Liveness & Readiness)
+GET {{gateway}}/health
+###
+GET {{gateway}}/api/users/health/live
+###
+GET {{gateway}}/api/users/health/ready
+###
+GET {{gateway}}/api/incidents/health/ready
+###
+GET {{gateway}}/api/notifications/health/ready
+
+### 2. Login do Administrador inicial (bootstrap: amina@estga.pt)
+# @name loginAdmin
+POST {{gateway}}/api/users/login
+Content-Type: application/json
+
+{
+  "email": "amina@estga.pt",
+  "password": "Admin1234*"
+}
+
+### 3. Auto-registo público de utilizador do campus (apenas CAMPUS_USER permitido sem token)
+# @name createCampusUser
+POST {{gateway}}/api/users
+Content-Type: application/json
+
+{
+  "name": "Tiago Costa",
+  "email": "tiago.costa@ua.pt",
+  "password": "Campus2026!",
+  "role": "CAMPUS_USER",
+  "department": "ESTGA - Informática"
+}
+
+### 4. Criar técnico de manutenção (exige Authorization: Bearer do ADMIN!)
+@adminToken = {{loginAdmin.response.body.access_token}}
+
+# @name createTechnician
+POST {{gateway}}/api/users
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "name": "Carlos Ferreira",
+  "email": "carlos.ferreira@ua.pt",
+  "password": "Campus2026!",
+  "role": "TECHNICIAN",
+  "department": "Serviços Técnicos"
+}
+
+### 5. Login JWT dos utilizadores criados
+# @name loginCampusUser
+POST {{gateway}}/api/users/login
+Content-Type: application/json
+
+{
+  "email": "tiago.costa@ua.pt",
+  "password": "Campus2026!"
+}
+
+###
+# @name loginTechnician
+POST {{gateway}}/api/users/login
+Content-Type: application/json
+
+{
+  "email": "carlos.ferreira@ua.pt",
+  "password": "Campus2026!"
+}
+
+### 6. Listar utilizadores (autenticado — ADMIN vê todos; CAMPUS_USER apenas o próprio perfil)
+GET {{gateway}}/api/users?limit=20&offset=0
+Authorization: Bearer {{adminToken}}
+###
+GET {{gateway}}/api/users?role=TECHNICIAN&limit=20&offset=0
+Authorization: Bearer {{adminToken}}
+###
+GET {{gateway}}/api/users/me
+Authorization: Bearer {{campusToken}}
+
+### 7. Criar um incidente autenticado com JWT de CAMPUS_USER
+@campusToken = {{loginCampusUser.response.body.access_token}}
+@techToken = {{loginTechnician.response.body.access_token}}
+@technicianId = {{createTechnician.response.body.id}}
+
+# @name createIncident
+POST {{gateway}}/api/incidents
+Content-Type: application/json
+Authorization: Bearer {{campusToken}}
+
+{
+  "title": "Projetor sem sinal HDMI na Sala B104",
+  "category": "EQUIPMENT",
+  "location": "Edifício B - Sala 104",
+  "description": "O projetor liga mas não deteta sinal HDMI do portátil.",
+  "priority": "HIGH"
+}
+
+### 8. Listar incidentes paginados e consultar detalhes (autenticado — verifica ETag e X-Instance-Id)
+@incidentId = {{createIncident.response.body.id}}
+GET {{gateway}}/api/incidents?limit=20&offset=0
+Authorization: Bearer {{adminToken}}
+###
+GET {{gateway}}/api/incidents/{{incidentId}}
+Authorization: Bearer {{campusToken}}
+
+### 9. Atribuir incidente a um técnico (como ADMIN, usando OCC via If-Match: "1")
+POST {{gateway}}/api/incidents/{{incidentId}}/assign
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+If-Match: "1"
+
+{
+  "technician_id": "{{technicianId}}"
+}
+
+### 10. Atualizar estado para IN_PROGRESS (como TECHNICIAN, usando expected_version: 2)
+PATCH {{gateway}}/api/incidents/{{incidentId}}/status
+Content-Type: application/json
+Authorization: Bearer {{techToken}}
+
+{
+  "status": "IN_PROGRESS",
+  "notes": "Técnico no local a testar cablagem HDMI.",
+  "expected_version": 2
+}
+
+### 11. Atualizar estado para RESOLVED (versão 3 -> 4)
+PATCH {{gateway}}/api/incidents/{{incidentId}}/status
+Content-Type: application/json
+Authorization: Bearer {{techToken}}
+
+{
+  "status": "RESOLVED",
+  "notes": "Cabo HDMI substituído e equipamento validado.",
+  "expected_version": 3
+}
+
+### 12. Encerrar incidente (versão 4 -> 5, estado terminal CLOSED)
+POST {{gateway}}/api/incidents/{{incidentId}}/close
+Content-Type: application/json
+Authorization: Bearer {{techToken}}
+If-Match: "4"
+
+{
+  "resolution_notes": "Confirmado com docente. Intervenção concluída."
+}
+
+### 13. Consultar histórico de notificações paginado e estatísticas globais (autenticado)
+GET {{gateway}}/api/notifications?incident_id={{incidentId}}&limit=50&offset=0
+Authorization: Bearer {{campusToken}}
+###
+GET {{gateway}}/api/notifications/stats
+Authorization: Bearer {{adminToken}}

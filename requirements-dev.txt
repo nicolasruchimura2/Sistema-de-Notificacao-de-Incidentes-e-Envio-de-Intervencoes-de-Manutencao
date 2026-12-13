@@ -1,0 +1,11 @@
+# Dependências para executar a suíte de testes unitários (pytest) localmente ou em CI
+pytest>=8.3.4
+pytest-asyncio>=0.24.0
+fastapi>=0.115.6
+pydantic[email]>=2.10.3
+pydantic-settings>=2.6.1
+sqlalchemy[asyncio]>=2.0.36
+asyncpg>=0.30.0
+httpx>=0.28.1
+aio-pika>=9.5.4
+PyJWT[crypto]>=2.10.1

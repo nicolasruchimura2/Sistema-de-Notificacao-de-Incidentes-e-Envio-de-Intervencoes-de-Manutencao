@@ -2,6 +2,8 @@
 
 Projeto prático da unidade curricular de **Sistemas Distribuídos** — Licenciatura em Engenharia Informática Aplicada (ESTGA — Universidade de Aveiro, Ano Letivo 2026/2027).
 
+**Autores:** Nicolas Uchimura (122888) · Pedro Peyroteo (114868)
+
 Sistema distribuído baseado em microsserviços independentes para registo de incidentes num campus universitário, despacho e gestão de intervenções de manutenção e emissão/processamento assíncrono de notificações.
 
 ---

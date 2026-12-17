@@ -1,5 +1,7 @@
 # Documento Técnico de Arquitetura (Base para o Relatório)
 
+**Autores:** Nicolas Uchimura (122888) · Pedro Peyroteo (114868)
+
 Este documento reúne a fundamentação técnica, as decisões arquiteturais (ADRs), os diagramas, o mapeamento de requisitos, a análise crítica de limitações/evolução para produção e o modelo de declaração de utilização de IA para apoio à redação do relatório final de **Sistemas Distribuídos (ESTGA / UA — 2026/2027)**.
 
 ---
@@ -127,10 +129,8 @@ Esta arquitetura demonstra solidamente escalabilidade horizontal na camada de ap
 
 ---
 
-## 6. Modelo de Declaração de Utilização de IA (Secção 5.3 do Enunciado)
+## 6. Declaração de Utilização de IA (Secção 5.3 do Enunciado)
 
-> *Adapte e complete este bloco no relatório final de acordo com a participação efetiva do grupo.*
-
-- **Ferramenta utilizada:** Antigravity (assistente de IA); Claude Code (Anthropic) na revisão final do projeto face ao enunciado, na correção da documentação (`README.md`, `docs/architecture.md`) e na elaboração do relatório de diagramas de comunicação (`docs/relatorio-comunicacao.md`).
-- **Tipo de apoio obtido:** Discussão de alternativas arquiteturais (ADRs), estruturação dos serviços FastAPI, implementação de autenticação JWT, configuração de Docker Compose/Nginx/RabbitMQ, criação de testes automatizados (`pytest`), scripts de demonstração e revisão da documentação técnica.
-- **Validação e autoria do grupo:** Todas as decisões técnicas (divisão de serviços, escolha de RabbitMQ, *Database-per-Service*, OCC, *Transactional Outbox*, probes *liveness/readiness*, fallback por cache e análise crítica de limitações) foram selecionadas, revistas, testadas e compreendidas pelos elementos do grupo, que assumem total responsabilidade técnica pelo trabalho entregue e pela sua defesa oral.
+- **Ferramentas utilizadas:** Claude e Gemini.
+- **Tipo de apoio obtido:** Foi usado o Claude e Gemini para correção de código e auxílio na documentação das ferramentas.
+- **Validação e responsabilidade do grupo:** Todo o código, arquitetura, configuração e documentação foram revistos, testados e validados pelos autores (**Nicolas Uchimura — 122888** e **Pedro Peyroteo — 114868**), que assumem total responsabilidade técnica pelo trabalho entregue e pela sua defesa oral.

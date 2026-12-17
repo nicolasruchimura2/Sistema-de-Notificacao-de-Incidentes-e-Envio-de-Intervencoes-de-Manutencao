@@ -61,11 +61,13 @@ Todas as variáveis possuem valores por omissão para ambiente de desenvolviment
 cp .env.example .env
 ```
 
-> **Nota de segurança:** Os valores default em `.env.example` existem apenas para facilitar a avaliação local via `docker compose up`. Em produção, `JWT_SECRET` e credenciais de BD/broker devem ser injetados via *Secret Manager* ou *Docker/Kubernetes Secrets*.
+> **Nota de segurança:** Os valores default em `.env.example` existem apenas para facilitar a avaliação local via `docker compose up`. Em produção, a chave privada RSA do `users-service`, a `INTERNAL_SERVICE_KEY` e as credenciais de BD/broker devem ser injetados via *Secret Manager* ou *Docker/Kubernetes Secrets*.
 
 Principais variáveis:
 - `GATEWAY_PORT` (`8080`), `RABBITMQ_MGMT_PORT` (`15672`), `RABBITMQ_AMQP_PORT` (`5672`)
-- `JWT_SECRET`, `JWT_EXPIRES_MINUTES` (`60`), `INTERNAL_SERVICE_KEY` (autenticação serviço-a-serviço `Incidents → Users`)
+- `JWT_EXPIRES_MINUTES` (`60`), `JWT_PRIVATE_KEY_PATH` (`/var/lib/users-keys/jwt_private.pem`, gerada automaticamente no volume `users_keys` se não existir) ou, em alternativa, `JWT_PRIVATE_KEY_PEM` (chave privada RSA injetada diretamente)
+- `INTERNAL_SERVICE_KEY` (autenticação serviço-a-serviço `Incidents → Users`)
+- `JWKS_URL` (`http://users-service:8000/.well-known/jwks.json`, usado por `incidents-service` e `notifications-service`)
 - `BOOTSTRAP_ADMIN_NAME` (`Amina`), `BOOTSTRAP_ADMIN_EMAIL` (`amina@estga.pt`), `BOOTSTRAP_ADMIN_PASSWORD` (`Admin1234*`)
 - `USERS_DB_*`, `INCIDENTS_DB_*`, `NOTIFICATIONS_DB_*` — credenciais isoladas por serviço
 - `USERS_CLIENT_TIMEOUT_SECONDS` (`2.0`), `USERS_CLIENT_MAX_RETRIES` (`3`), `USERS_CACHE_TTL_SECONDS` (`60`)
@@ -155,4 +157,4 @@ python scripts/demo_fault_tolerance.py
 python scripts/demo_scalability.py
 ```
 
-Exemplos de pedidos REST estão em [docs/requests.http](docs/requests.http) e o documento de apoio ao relatório (incluindo limitações conhecidas e evolução para produção) está em [docs/architecture.md](docs/architecture.md).
+Exemplos de pedidos REST estão em [docs/requests.http](docs/requests.http) e o documento de apoio ao relatório (incluindo limitações conhecidas e evolução para produção) está em [docs/architecture.md](docs/architecture.md). O relatório com os diagramas de todas as comunicações (visão geral, RabbitMQ, Transactional Outbox e Nginx) está em [docs/relatorio-comunicacao.md](docs/relatorio-comunicacao.md).

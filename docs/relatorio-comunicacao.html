@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relatório de comunicação</title>
+<meta name="claude:search" content="Relatório técnico de arquitetura de um sistema distribuído de gestão de incidentes de campus, com 42 diagramas de todas as comunicações: gateway Nginx, microsserviços FastAPI, bases PostgreSQL, RabbitMQ, Transactional Outbox, Docker, frontend, logs e CI. Cada canal tem um identificador C1 a C21 usado em todos os esquemas. Os diagramas podem ser ampliados e seguem o tema claro ou escuro. Também conhecido como documento de arquitetura ou diagrama de sequência e topologia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e8f1f3);--sea:light-dark(#bfe3ee,#123340);--brown:light-dark(#a8551b,#e39a62);--mag:light-dark(#d6127e,#ff6cb6);--line:light-dark(#dcd8c3,#25434f);--card:light-dark(#ffffff,#102630);--muted:light-dark(#4a5c65,#a8bcc4);--code:light-dark(#f1eee0,#16313c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Overpass,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--sea)}
+header h1{font-weight:800;font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 14px}
+header .lead{font-size:clamp(17px,2vw,20px);max-width:62ch;margin:0 0 22px}
+header .ctx{color:var(--muted);margin:0 0 6px;font-weight:600}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 8px;padding:0;list-style:none}
+.figs li{border-top:3px solid var(--brown);padding-top:8px}
+.figs b{display:block;font-size:clamp(30px,4vw,42px);font-weight:800;line-height:1}
+.figs span{color:var(--muted);font-size:14px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:8px max(5vw,16px)}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:10px 12px;border-radius:8px;min-height:44px;display:flex;align-items:center}
+nav a:hover,nav a:focus-visible{background:var(--sea)}
+main h2{font-weight:800;font-size:clamp(28px,3.6vw,40px);line-height:1.1;margin:56px 0 14px;padding-top:18px;border-top:2px solid var(--ink)}
+main h2:first-child{margin-top:0}
+main h3{font-size:21px;line-height:1.25;margin:36px 0 10px}
+main p,main li{max-width:75ch}
+main a{color:var(--mag)}
+code{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.88em;background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre.code{background:var(--code);padding:14px 16px;border-radius:8px;overflow-x:auto;font-size:14px}
+pre.code code{background:none;padding:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:800;border-bottom:2px solid var(--ink);white-space:nowrap}
+td:first-child{font-weight:600}
+figure.dg{margin:18px 0 24px;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.dg .bar{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 4px 14px;border-bottom:1px solid var(--line);color:var(--muted);font-size:14px}
+.dg .zoom{font:600 15px Overpass,system-ui,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 14px;cursor:pointer}
+.dg .zoom:hover,.dg .zoom:focus-visible{background:var(--sea);outline:none}
+.dg .cv{overflow-x:auto;padding:16px}
+.dg .cv svg{display:block;margin:0 auto}
+.dg .wait{color:var(--muted);margin:0}
+.dg pre.mmd{display:none;margin:0;padding:12px 16px;font-size:13px;overflow-x:auto;background:var(--code)}
+.dg.raw pre.mmd{display:block}
+#zoom{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;flex-direction:column}
+#zoom.on{display:flex}
+#zoom .top{display:flex;justify-content:space-between;align-items:center;padding:8px max(2vw,12px);border-bottom:1px solid var(--line);font-weight:800}
+#zoom .body{flex:1;overflow:auto;padding:20px}
+#zoom .body svg{display:block;margin:0 auto}
+#zoom button{font:600 16px Overpass,system-ui,sans-serif;color:var(--ink);background:var(--sea);border:0;border-radius:8px;min-height:44px;padding:0 18px;cursor:pointer}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="band">
+<div class="wrap">
+<p class="ctx">Sistemas Distribuídos · ESTGA / Universidade de Aveiro · 2026/2027</p>
+<h1>Mapa de comunicação do sistema de incidentes</h1>
+<p class="lead">Cada ligação do sistema está desenhada e numerada, de C1 a C21: do navegador ao gateway Nginx, entre os microsserviços, até às bases PostgreSQL, ao RabbitMQ e ao Docker. Os mesmos números aparecem em todos os esquemas, para se poder seguir um pedido de ponta a ponta.</p>
+<ul class="figs">
+<li><b>21</b><span>canais de comunicação</span></li>
+<li><b>42</b><span>diagramas</span></li>
+<li><b>10</b><span>containers Docker</span></li>
+<li><b>3 + 5</b><span>serviços e réplicas</span></li>
+</ul>
+</div>
+</header>
+<nav aria-label="Secções"><div class="scroll"><a href="#1-visao-geral-do-sistema">Visão geral</a><a href="#2-docker-e-infraestrutura">Docker</a><a href="#3-bases-de-dados">Bases de dados</a><a href="#4-autenticacao-e-users-service">Autenticação</a><a href="#5-rabbitmq--comunicacao-assincrona">RabbitMQ</a><a href="#6-transactional-outbox-e-ciclo-de-vida-do-incidente">Outbox</a><a href="#7-nginx--api-gateway-e-load-balancer">Nginx</a><a href="#8-frontend-campus-sentinel">Frontend</a><a href="#9-observabilidade">Observabilidade</a><a href="#10-demonstracoes-e-integracao-continua">Demos e CI</a><a href="#11-anexo--superficie-rest-de-cada-servico">Anexo REST</a></div></nav>
+<main class="band"><div class="wrap">
+<h2 id="1-visao-geral-do-sistema">1. Visão geral do sistema</h2>
+<p>O sistema é composto por <strong>3 microsserviços</strong> (Users, Incidents ×2 réplicas, Notifications ×2 réplicas), <strong>3 bases de dados PostgreSQL</strong> (uma por serviço), <strong>1 broker RabbitMQ</strong> e <strong>1 gateway Nginx</strong>, todos ligados à rede Docker <code>campus-net</code>. Do exterior só são acessíveis o gateway (porta <code>8080</code>) e o RabbitMQ (<code>5672</code>/<code>15672</code>, apenas em <code>127.0.0.1</code>).</p>
+<h3 id="11-diagrama-geral-de-comunicacao">1.1 Diagrama geral de comunicação</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 1</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">flowchart LR
+    subgraph HOST[&quot;Máquina anfitriã&quot;]
+        BR[&quot;Navegador&lt;br/&gt;Campus Sentinel (app.js)&quot;]
+        CLI[&quot;Swagger UI · requests.http&lt;br/&gt;scripts/*.py · GitHub Actions&quot;]
+        OPS[&quot;Operador&lt;br/&gt;RabbitMQ Management UI&quot;]
+        DOCKER[&quot;Docker Engine&lt;br/&gt;docker compose&quot;]
+    end
+
+    subgraph NET[&quot;Rede Docker campus-net (bridge)&quot;]
+        DNS[&quot;Docker DNS&lt;br/&gt;127.0.0.11&quot;]
+        GW[&quot;api-gateway&lt;br/&gt;Nginx :80 (host :8080)&quot;]
+        US[&quot;users-service&lt;br/&gt;FastAPI :8000&quot;]
+
+        subgraph INC[&quot;incidents-service ×2&quot;]
+            IS1[&quot;incidents-service-1&lt;br/&gt;API REST + Outbox Relay&quot;]
+            IS2[&quot;incidents-service-2&lt;br/&gt;API REST + Outbox Relay&quot;]
+        end
+
+        subgraph NOT[&quot;notifications-service ×2&quot;]
+            NS1[&quot;notifications-service-1&lt;br/&gt;API REST + Consumidor AMQP&quot;]
+            NS2[&quot;notifications-service-2&lt;br/&gt;API REST + Consumidor AMQP&quot;]
+        end
+
+        MQ[&quot;rabbitmq&lt;br/&gt;AMQP :5672 · Mgmt :15672&lt;br/&gt;(host 127.0.0.1)&quot;]
+        UDB[(&quot;users-db&lt;br/&gt;PostgreSQL :5432&quot;)]
+        IDB[(&quot;incidents-db&lt;br/&gt;PostgreSQL :5432&quot;)]
+        NDB[(&quot;notifications-db&lt;br/&gt;PostgreSQL :5432&quot;)]
+    end
+
+    BR --&gt;|&quot;C1 HTTP · ficheiros estáticos&quot;| GW
+    BR --&gt;|&quot;C2 HTTP/JSON · /api/* · Bearer JWT&quot;| GW
+    CLI --&gt;|&quot;C3 HTTP/JSON · :8080&quot;| GW
+    CLI --&gt;|&quot;C4 HTTP · Management API&quot;| MQ
+    CLI --&gt;|&quot;C5 docker compose stop/start&quot;| DOCKER
+    OPS --&gt;|&quot;C20 HTTP · consola :15672&quot;| MQ
+
+    GW -.-&gt;|&quot;C6 DNS (re-resolve 5s)&quot;| DNS
+    GW --&gt;|&quot;C7 HTTP · /api/users&quot;| US
+    GW --&gt;|&quot;C8 HTTP · Round-Robin&quot;| IS1
+    GW --&gt;|&quot;C8 HTTP · Round-Robin&quot;| IS2
+    GW --&gt;|&quot;C9 HTTP · Round-Robin&quot;| NS1
+    GW --&gt;|&quot;C9 HTTP · Round-Robin&quot;| NS2
+
+    INC --&gt;|&quot;C10 HTTP GET /{user_id}&lt;br/&gt;X-Internal-Service-Key&quot;| US
+    INC --&gt;|&quot;C11 HTTP GET JWKS&quot;| US
+    NOT --&gt;|&quot;C12 HTTP GET JWKS&quot;| US
+
+    US --&gt;|&quot;C13 SQL asyncpg&quot;| UDB
+    INC --&gt;|&quot;C14 SQL asyncpg&quot;| IDB
+    NOT --&gt;|&quot;C15 SQL asyncpg&quot;| NDB
+
+    INC --&gt;|&quot;C16 AMQP publish&lt;br/&gt;campus.incidents&quot;| MQ
+    MQ --&gt;|&quot;C17 AMQP deliver&lt;br/&gt;prefetch=1&quot;| NOT
+    NOT --&gt;|&quot;C18 AMQP ack/nack&lt;br/&gt;+ publish retry&quot;| MQ
+
+    DOCKER -.-&gt;|&quot;C19 healthchecks&quot;| NET
+    NET -.-&gt;|&quot;C21 stdout/stderr (logs JSON)&quot;| DOCKER</pre></figure>
+<h3 id="12-catalogo-de-comunicacoes">1.2 Catálogo de comunicações</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th align="center">ID</th>
+<th align="left">Origem → Destino</th>
+<th align="left">Protocolo / Porta</th>
+<th align="left">Conteúdo</th>
+<th align="left">Mecanismos associados</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="center"><strong>C1</strong></td>
+<td align="left">Navegador → Nginx</td>
+<td align="left">HTTP <code>:8080</code></td>
+<td align="left"><code>GET /</code>, <code>/app.js</code>, <code>/styles.css</code>, <code>/assets/*</code></td>
+<td align="left"><code>try_files $uri $uri/ /index.html</code> (servido a partir de <code>./frontend</code>, montado só de leitura)</td>
+</tr>
+<tr>
+<td align="center"><strong>C2</strong></td>
+<td align="left">Navegador → Nginx</td>
+<td align="left">HTTP/JSON <code>:8080</code></td>
+<td align="left"><code>/api/users/login</code>, <code>/api/users</code>, <code>/api/users/me</code>, <code>/api/incidents/*</code>, <code>/api/notifications/*</code>, <code>/api/*/health/ready</code></td>
+<td align="left"><code>Authorization: Bearer &lt;JWT&gt;</code>, <code>If-Match</code>/<code>expected_version</code>; o cliente lê <code>X-Instance-Id</code>, <code>X-Correlation-ID</code> e <code>X-Degraded-Mode</code> das respostas</td>
+</tr>
+<tr>
+<td align="center"><strong>C3</strong></td>
+<td align="left">Swagger / <code>requests.http</code> / scripts / CI → Nginx</td>
+<td align="left">HTTP/JSON <code>:8080</code></td>
+<td align="left">Os mesmos endpoints de C2</td>
+<td align="left">Scripts usam <code>urllib</code> com <code>GATEWAY_URL</code> (por omissão <code>http://localhost:8080</code>)</td>
+</tr>
+<tr>
+<td align="center"><strong>C4</strong></td>
+<td align="left">Scripts de demo → RabbitMQ</td>
+<td align="left">HTTP <code>127.0.0.1:15672</code> (Basic Auth)</td>
+<td align="left"><code>POST /api/exchanges/%2F/{exchange}/publish</code> (injeção de evento duplicado e de <em>poison pill</em>), <code>GET /api/queues/%2F/{fila}</code> (contagem de mensagens)</td>
+<td align="left">Usado em <code>demo_concurrency.py</code> e <code>demo_fault_tolerance.py</code></td>
+</tr>
+<tr>
+<td align="center"><strong>C5</strong></td>
+<td align="left">Scripts de demo → Docker Engine</td>
+<td align="left">CLI <code>docker compose</code></td>
+<td align="left"><code>stop</code>/<code>start</code> de <code>users-service</code> e <code>rabbitmq</code></td>
+<td align="left">Simulação de falhas em <code>demo_fault_tolerance.py</code></td>
+</tr>
+<tr>
+<td align="center"><strong>C6</strong></td>
+<td align="left">Nginx (e restantes containers) → Docker DNS</td>
+<td align="left">DNS <code>127.0.0.11</code></td>
+<td align="left">Resolução de nomes de serviço (<code>users-service</code>, <code>incidents-db</code>, <code>rabbitmq</code>, …)</td>
+<td align="left">No Nginx: <code>resolver … valid=5s</code> + <code>zone</code> + <code>server … resolve</code> (IPs atualizados após reinícios)</td>
+</tr>
+<tr>
+<td align="center"><strong>C7</strong></td>
+<td align="left">Nginx → <code>users-service</code></td>
+<td align="left">HTTP <code>:8000</code></td>
+<td align="left">Prefixo <code>/api/users</code> removido por <code>rewrite</code></td>
+<td align="left"><code>limit_req</code> em <code>/api/users/login</code>; <code>max_fails=2 fail_timeout=5s</code></td>
+</tr>
+<tr>
+<td align="center"><strong>C8</strong></td>
+<td align="left">Nginx → <code>incidents-service-1/2</code></td>
+<td align="left">HTTP <code>:8000</code></td>
+<td align="left">Prefixo <code>/api/incidents</code> removido</td>
+<td align="left">Round-Robin, <code>max_fails=2 fail_timeout=5s</code>, <code>proxy_next_upstream error timeout http_502 http_503 http_504</code></td>
+</tr>
+<tr>
+<td align="center"><strong>C9</strong></td>
+<td align="left">Nginx → <code>notifications-service-1/2</code></td>
+<td align="left">HTTP <code>:8000</code></td>
+<td align="left">Prefixo <code>/api/notifications</code> removido</td>
+<td align="left">Idem C8</td>
+</tr>
+<tr>
+<td align="center"><strong>C10</strong></td>
+<td align="left"><code>incidents-service</code> → <code>users-service</code></td>
+<td align="left">HTTP <code>:8000</code></td>
+<td align="left"><code>GET /{user_id}</code> (revalidação do papel do ator e do técnico alvo)</td>
+<td align="left">Header <code>X-Internal-Service-Key</code> + <code>X-Correlation-ID</code>; timeout 2 s (connect 1,5 s); 3 tentativas com <em>exponential backoff</em> + <em>jitter</em>; cache TTL 60 s como recurso (<code>X-Degraded-Mode: true</code>) ou <code>503</code></td>
+</tr>
+<tr>
+<td align="center"><strong>C11</strong></td>
+<td align="left"><code>incidents-service</code> → <code>users-service</code></td>
+<td align="left">HTTP <code>:8000</code></td>
+<td align="left"><code>GET /.well-known/jwks.json</code></td>
+<td align="left">No arranque (<code>warm_up</code>, 5 tentativas) e quando chega um token com <code>kid</code> desconhecido; timeout 3 s; chave pública em cache em memória</td>
+</tr>
+<tr>
+<td align="center"><strong>C12</strong></td>
+<td align="left"><code>notifications-service</code> → <code>users-service</code></td>
+<td align="left">HTTP <code>:8000</code></td>
+<td align="left"><code>GET /.well-known/jwks.json</code></td>
+<td align="left">Idem C11</td>
+</tr>
+<tr>
+<td align="center"><strong>C13</strong></td>
+<td align="left"><code>users-service</code> → <code>users-db</code></td>
+<td align="left">PostgreSQL <code>:5432</code> (asyncpg)</td>
+<td align="left">Tabela <code>users</code></td>
+<td align="left">Pool 10+10; <code>pg_advisory_xact_lock(1001)</code> na criação do esquema e <code>(1002)</code> no <em>bootstrap</em> do admin</td>
+</tr>
+<tr>
+<td align="center"><strong>C14</strong></td>
+<td align="left"><code>incidents-service-1/2</code> → <code>incidents-db</code></td>
+<td align="left">PostgreSQL <code>:5432</code></td>
+<td align="left">Tabelas <code>incidents</code> e <code>outbox_events</code></td>
+<td align="left">Pool 15+15 por réplica; <code>pg_advisory_xact_lock(2001)</code>; <code>UPDATE … WHERE version = :v</code> (OCC); <code>SELECT … FOR UPDATE SKIP LOCKED</code> (Outbox)</td>
+</tr>
+<tr>
+<td align="center"><strong>C15</strong></td>
+<td align="left"><code>notifications-service-1/2</code> → <code>notifications-db</code></td>
+<td align="left">PostgreSQL <code>:5432</code></td>
+<td align="left">Tabela <code>notifications</code></td>
+<td align="left">Pool 15+15 por réplica; <code>pg_advisory_xact_lock(3001)</code>; <code>UNIQUE(event_id)</code> (idempotência)</td>
+</tr>
+<tr>
+<td align="center"><strong>C16</strong></td>
+<td align="left">Outbox Relay (<code>incidents-service-1/2</code>) → RabbitMQ</td>
+<td align="left">AMQP 0-9-1 <code>:5672</code></td>
+<td align="left">Publicação na exchange <code>campus.incidents</code> (topic)</td>
+<td align="left"><em>Publisher confirms</em>, <code>delivery_mode=PERSISTENT</code>, <code>message_id = event_id</code>, reconexão no ciclo seguinte</td>
+</tr>
+<tr>
+<td align="center"><strong>C17</strong></td>
+<td align="left">RabbitMQ → <code>notifications-service-1/2</code></td>
+<td align="left">AMQP <code>:5672</code></td>
+<td align="left">Entrega a partir de <code>notifications.events.queue</code></td>
+<td align="left"><em>Competing consumers</em>, <code>prefetch_count=1</code>, ACK manual, <code>connect_robust</code> (reconexão automática)</td>
+</tr>
+<tr>
+<td align="center"><strong>C18</strong></td>
+<td align="left"><code>notifications-service-1/2</code> → RabbitMQ</td>
+<td align="left">AMQP <code>:5672</code></td>
+<td align="left"><code>basic.ack</code> / <code>basic.nack(requeue=false)</code> e publicação na <code>notifications.retry.queue</code></td>
+<td align="left">Retry com TTL 5 s, máx. 3 tentativas, depois DLQ</td>
+</tr>
+<tr>
+<td align="center"><strong>C19</strong></td>
+<td align="left">Docker Engine → containers</td>
+<td align="left"><code>exec</code> local no container</td>
+<td align="left"><code>pg_isready</code>, <code>rabbitmq-diagnostics ping</code>, <code>urllib</code> → <code>127.0.0.1:8000/health/ready</code> (users) ou <code>/health/live</code> (incidents, notifications)</td>
+<td align="left">Base do <code>depends_on: condition: service_healthy</code></td>
+</tr>
+<tr>
+<td align="center"><strong>C20</strong></td>
+<td align="left">Operador → RabbitMQ</td>
+<td align="left">HTTP <code>127.0.0.1:15672</code></td>
+<td align="left">Consola web de gestão (filas, DLQ, mensagens)</td>
+<td align="left">Credenciais <code>campus</code> / <code>campus_pass</code> (apenas desenvolvimento)</td>
+</tr>
+<tr>
+<td align="center"><strong>C21</strong></td>
+<td align="left">Todos os containers → Docker Engine</td>
+<td align="left">stdout / stderr</td>
+<td align="left">Logs JSON estruturados (serviços Python e Nginx)</td>
+<td align="left">Lidos com <code>docker compose logs</code>; recolhidos pelo CI em caso de falha</td>
+</tr>
+</tbody></table></div>
+<h3 id="13-fluxo-ponta-a-ponta-criar-um-incidente">1.3 Fluxo ponta-a-ponta: criar um incidente</h3>
+<p>Este diagrama de sequência mostra, por ordem, todas as comunicações envolvidas quando um utilizador cria um incidente e depois consulta as notificações. O <code>X-Correlation-ID</code> acompanha o pedido desde o gateway até à notificação gravada.</p>
+<figure class="dg"><div class="bar"><span>Diagrama 2</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">sequenceDiagram
+    autonumber
+    actor B as Navegador
+    participant N as Nginx (api-gateway)
+    participant I as incidents-service-1 ou 2
+    participant U as users-service
+    participant UDB as users-db
+    participant IDB as incidents-db
+    participant R as Outbox Relay (mesma réplica ou outra)
+    participant MQ as RabbitMQ
+    participant NS as notifications-service-1 ou 2
+    participant NDB as notifications-db
+
+    B-&gt;&gt;N: C2 POST /api/incidents (Bearer JWT)
+    Note over N: correlation_id = X-Correlation-ID do cliente ou $request_id
+    N-&gt;&gt;I: C8 POST / (X-Correlation-ID, X-Forwarded-For) Round-Robin
+    Note over I: Valida assinatura RS256 com a chave pública JWKS em cache&lt;br/&gt;(C11 só se o kid for desconhecido)
+    I-&gt;&gt;U: C10 GET /{user_id} (X-Internal-Service-Key)
+    U-&gt;&gt;UDB: C13 SELECT users WHERE id
+    UDB--&gt;&gt;U: linha do utilizador
+    U--&gt;&gt;I: 200 {id, name, email, role}
+    Note over I: guarda na cache TTL 60s e verifica o papel
+    I-&gt;&gt;IDB: C14 BEGIN, INSERT incidents (OPEN, version 1)
+    I-&gt;&gt;IDB: C14 INSERT outbox_events (PENDING, incident.created), COMMIT
+    I--&gt;&gt;N: 201 + ETag &quot;1&quot; + X-Instance-Id
+    N--&gt;&gt;B: 201 + X-Correlation-ID
+
+    Note over R,MQ: Assíncrono, no máximo cerca de 0,5 s depois
+    R-&gt;&gt;IDB: C14 SELECT PENDING FOR UPDATE SKIP LOCKED
+    R-&gt;&gt;MQ: C16 basic.publish routing key incident.created
+    MQ--&gt;&gt;R: publisher confirm
+    R-&gt;&gt;IDB: C14 UPDATE status PUBLISHED, COMMIT
+
+    MQ-&gt;&gt;NS: C17 deliver (prefetch 1)
+    NS-&gt;&gt;NDB: C15 INSERT notifications (UNIQUE event_id)
+    NS-&gt;&gt;MQ: C18 basic.ack
+
+    B-&gt;&gt;N: C2 GET /api/notifications?incident_id=...
+    N-&gt;&gt;NS: C9 GET /?incident_id=... Round-Robin
+    Note over NS: Valida JWT com JWKS em cache (C12 só se kid desconhecido)
+    NS-&gt;&gt;NDB: C15 SELECT filtrado por papel
+    NS--&gt;&gt;N: 200 lista paginada
+    N--&gt;&gt;B: 200</pre></figure>
+<hr>
+<h2 id="2-docker-e-infraestrutura">2. Docker e infraestrutura</h2>
+<p>Todo o sistema é orquestrado pelo <code>docker-compose.yml</code>: 10 containers, 1 rede, 5 volumes nomeados e 2 <em>bind mounts</em>.</p>
+<h3 id="21-containers-rede-portas-e-volumes">2.1 Containers, rede, portas e volumes</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 3</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">flowchart TB
+    subgraph H[&quot;Máquina anfitriã&quot;]
+        P8080[&quot;0.0.0.0:8080&quot;]
+        P5672[&quot;127.0.0.1:5672&quot;]
+        P15672[&quot;127.0.0.1:15672&quot;]
+        CONF[&quot;./gateway/nginx.conf&quot;]
+        FE[&quot;./frontend/&quot;]
+    end
+
+    subgraph NET[&quot;Rede campus-net (driver bridge)&quot;]
+        GW[&quot;campus-api-gateway&lt;br/&gt;nginx:1.27-alpine · :80&quot;]
+        US[&quot;campus-users-service&lt;br/&gt;imagem construída · :8000&quot;]
+        IS1[&quot;campus-incidents-service-1&lt;br/&gt;imagem construída · :8000&quot;]
+        IS2[&quot;campus-incidents-service-2&lt;br/&gt;imagem construída · :8000&quot;]
+        NS1[&quot;campus-notifications-service-1&lt;br/&gt;imagem construída · :8000&quot;]
+        NS2[&quot;campus-notifications-service-2&lt;br/&gt;imagem construída · :8000&quot;]
+        MQ[&quot;campus-rabbitmq&lt;br/&gt;rabbitmq:3.13-management-alpine&lt;br/&gt;:5672 · :15672&quot;]
+        UDB[(&quot;campus-users-db&lt;br/&gt;postgres:16-alpine · :5432&quot;)]
+        IDB[(&quot;campus-incidents-db&lt;br/&gt;postgres:16-alpine · :5432&quot;)]
+        NDB[(&quot;campus-notifications-db&lt;br/&gt;postgres:16-alpine · :5432&quot;)]
+    end
+
+    subgraph VOL[&quot;Volumes nomeados (persistentes)&quot;]
+        V1[(&quot;users_pgdata&quot;)]
+        V2[(&quot;users_keys&quot;)]
+        V3[(&quot;incidents_pgdata&quot;)]
+        V4[(&quot;notifications_pgdata&quot;)]
+        V5[(&quot;rabbitmq_data&quot;)]
+    end
+
+    P8080 --&gt;|&quot;publicada para :80&quot;| GW
+    P5672 --&gt;|&quot;publicada para :5672&quot;| MQ
+    P15672 --&gt;|&quot;publicada para :15672&quot;| MQ
+    CONF --&gt;|&quot;bind mount ro&lt;br/&gt;/etc/nginx/nginx.conf&quot;| GW
+    FE --&gt;|&quot;bind mount ro&lt;br/&gt;/usr/share/nginx/html&quot;| GW
+
+    UDB --- V1
+    US ---|&quot;/var/lib/users-keys&lt;br/&gt;(chave privada RSA)&quot;| V2
+    IDB --- V3
+    NDB --- V4
+    MQ --- V5</pre></figure>
+<p>Os serviços Python e as bases de dados <strong>não publicam portas</strong> no anfitrião: só são alcançáveis dentro da rede <code>campus-net</code>, pelo nome do serviço.</p>
+<h3 id="22-construcao-das-imagens-dos-microsservicos">2.2 Construção das imagens dos microsserviços</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 4</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">flowchart LR
+    subgraph CTX[&quot;Contexto de build: raiz do repositório&quot;]
+        REQ[&quot;services/(serviço)/requirements.txt&quot;]
+        SH[&quot;shared/&lt;br/&gt;auth.py · observability.py&quot;]
+        APP[&quot;services/(serviço)/app/&quot;]
+    end
+
+    BASE[&quot;python:3.12-slim&lt;br/&gt;PYTHONPATH=/app&quot;]
+    S1[&quot;1. COPY requirements.txt&quot;]
+    S2[&quot;2. pip install --no-cache-dir&quot;]
+    S3[&quot;3. COPY shared para /app/shared&quot;]
+    S4[&quot;4. COPY app para /app/app&quot;]
+    RUN[&quot;CMD uvicorn app.main:app&lt;br/&gt;--host 0.0.0.0 --port 8000&quot;]
+
+    BASE --&gt; S1 --&gt; S2 --&gt; S3 --&gt; S4 --&gt; RUN
+    REQ --&gt; S1
+    SH --&gt; S3
+    APP --&gt; S4
+
+    RUN --&gt; IU[&quot;imagem users-service&quot;]
+    RUN --&gt; II[&quot;imagem incidents-service&lt;br/&gt;(usada por 2 containers)&quot;]
+    RUN --&gt; IN[&quot;imagem notifications-service&lt;br/&gt;(usada por 2 containers)&quot;]</pre></figure>
+<p>O código partilhado (<code>shared/</code>) é copiado para dentro de <strong>cada</strong> imagem: não há dependência em tempo de execução entre serviços para autenticação ou logging. As duas réplicas de cada serviço usam a mesma imagem e diferem apenas nas variáveis <code>INSTANCE_ID</code> (e no nome do container).</p>
+<h3 id="23-resolucao-de-nomes-dentro-da-rede">2.3 Resolução de nomes dentro da rede</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 5</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">sequenceDiagram
+    participant C as Qualquer container
+    participant DNS as Docker DNS 127.0.0.11
+    participant T as Container de destino
+
+    C-&gt;&gt;DNS: C6 consulta A users-service (ou incidents-db, rabbitmq, ...)
+    DNS--&gt;&gt;C: IP atual do container na campus-net
+    C-&gt;&gt;T: ligação TCP ao IP (HTTP :8000, PostgreSQL :5432 ou AMQP :5672)
+    Note over C,DNS: Se o container de destino reiniciar, pode mudar de IP.&lt;br/&gt;Os clientes Python voltam a resolver ao abrir nova ligação.&lt;br/&gt;O Nginx volta a resolver a cada 5 s (resolver valid=5s + resolve).</pre></figure>
+<h3 id="24-ordem-de-arranque">2.4 Ordem de arranque</h3>
+<p>O <code>docker-compose.yml</code> impõe a ordem de arranque através de <code>depends_on</code>, com a condição alimentada pelos health checks (C19).</p>
+<figure class="dg"><div class="bar"><span>Diagrama 6</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">flowchart TB
+    subgraph L1[&quot;1. Infraestrutura&quot;]
+        UDB[(&quot;users-db&lt;br/&gt;pg_isready&quot;)]
+        IDB[(&quot;incidents-db&lt;br/&gt;pg_isready&quot;)]
+        NDB[(&quot;notifications-db&lt;br/&gt;pg_isready&quot;)]
+        MQ[&quot;rabbitmq&lt;br/&gt;rabbitmq-diagnostics ping&quot;]
+    end
+
+    subgraph L2[&quot;2. Microsserviços&quot;]
+        US[&quot;users-service&lt;br/&gt;healthcheck /health/ready&quot;]
+        IS[&quot;incidents-service-1 e 2&lt;br/&gt;healthcheck /health/live&quot;]
+        NS[&quot;notifications-service-1 e 2&lt;br/&gt;healthcheck /health/live&quot;]
+    end
+
+    GW[&quot;3. api-gateway (Nginx)&quot;]
+
+    UDB --&gt;|&quot;service_healthy&quot;| US
+    IDB --&gt;|&quot;service_healthy&quot;| IS
+    MQ --&gt;|&quot;service_healthy&quot;| IS
+    NDB --&gt;|&quot;service_healthy&quot;| NS
+    MQ --&gt;|&quot;service_healthy&quot;| NS
+    US --&gt;|&quot;service_started&quot;| GW
+    IS --&gt;|&quot;service_started&quot;| GW
+    NS --&gt;|&quot;service_started&quot;| GW</pre></figure>
+<p>Os serviços de incidentes e notificações <strong>não</strong> dependem do <code>users-service</code> no compose. Se arrancarem antes dele, o pré-carregamento do JWKS (C11/C12) falha e a chave pública é obtida no primeiro pedido autenticado (ver 4.4).</p>
+<h3 id="25-health-checks-e-reinicios">2.5 Health checks e reinícios</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th align="left">Container</th>
+<th align="left">Comando do health check (C19)</th>
+<th align="left">Intervalo / timeout / tentativas</th>
+<th align="left">Política de reinício</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>users-db</code>, <code>incidents-db</code>, <code>notifications-db</code></td>
+<td align="left"><code>pg_isready -U &lt;user&gt; -d &lt;db&gt;</code></td>
+<td align="left">5 s / 3 s / 10</td>
+<td align="left">nenhuma (por omissão)</td>
+</tr>
+<tr>
+<td align="left"><code>rabbitmq</code></td>
+<td align="left"><code>rabbitmq-diagnostics -q ping</code></td>
+<td align="left">5 s / 5 s / 15</td>
+<td align="left">nenhuma (por omissão)</td>
+</tr>
+<tr>
+<td align="left"><code>users-service</code></td>
+<td align="left"><code>urllib</code> → <code>http://127.0.0.1:8000/health/ready</code></td>
+<td align="left">10 s / 3 s / 5</td>
+<td align="left"><code>unless-stopped</code></td>
+</tr>
+<tr>
+<td align="left"><code>incidents-service-1/2</code>, <code>notifications-service-1/2</code></td>
+<td align="left"><code>urllib</code> → <code>http://127.0.0.1:8000/health/live</code></td>
+<td align="left">10 s / 3 s / 5</td>
+<td align="left"><code>unless-stopped</code></td>
+</tr>
+<tr>
+<td align="left"><code>api-gateway</code></td>
+<td align="left">sem health check no compose (expõe <code>/health</code>)</td>
+<td align="left">—</td>
+<td align="left"><code>unless-stopped</code></td>
+</tr>
+</tbody></table></div>
+<figure class="dg"><div class="bar"><span>Diagrama 7</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">stateDiagram-v2
+    [*] --&gt; starting : docker compose up
+    starting --&gt; healthy : health check com sucesso
+    starting --&gt; unhealthy : falhas consecutivas atingem o limite
+    healthy --&gt; unhealthy : falhas consecutivas atingem o limite
+    unhealthy --&gt; healthy : health check volta a ter sucesso
+    healthy --&gt; exited : processo termina
+    unhealthy --&gt; exited : processo termina
+    exited --&gt; starting : restart unless-stopped (só serviços e gateway)
+    exited --&gt; [*] : docker compose stop</pre></figure>
+<p>O estado <code>unhealthy</code> serve para o <code>depends_on</code> e para diagnóstico. O Docker Compose <strong>não</strong> reinicia um container só por estar <code>unhealthy</code>; a política <code>unless-stopped</code> só atua quando o processo termina.</p>
+<h3 id="26-arranque-interno-de-cada-servico">2.6 Arranque interno de cada serviço</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 8</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">sequenceDiagram
+    autonumber
+    participant US as users-service
+    participant V as volume users_keys
+    participant UDB as users-db
+    participant IS as incidents-service
+    participant IDB as incidents-db
+    participant NS as notifications-service
+    participant NDB as notifications-db
+    participant MQ as RabbitMQ
+
+    Note over US: lifespan do users-service
+    US-&gt;&gt;V: lê jwt_private.pem (ou gera RSA-2048 e grava com 0600)
+    US-&gt;&gt;UDB: C13 pg_advisory_xact_lock(1001) + CREATE TABLE IF NOT EXISTS
+    US-&gt;&gt;UDB: C13 pg_advisory_xact_lock(1002) + cria admin bootstrap se não existir
+
+    Note over IS: lifespan do incidents-service (cada réplica)
+    IS-&gt;&gt;IDB: C14 pg_advisory_xact_lock(2001) + CREATE TABLE IF NOT EXISTS
+    IS-&gt;&gt;IS: cria cliente httpx para o users-service
+    IS-&gt;&gt;US: C11 GET /.well-known/jwks.json (até 5 tentativas)
+    IS-&gt;&gt;MQ: C16 ligação inicial do Outbox Relay + declara exchange
+
+    Note over NS: lifespan do notifications-service (cada réplica)
+    NS-&gt;&gt;NDB: C15 pg_advisory_xact_lock(3001) + CREATE TABLE IF NOT EXISTS
+    NS-&gt;&gt;US: C12 GET /.well-known/jwks.json (até 5 tentativas)
+    NS-&gt;&gt;MQ: C17 connect_robust + QoS + declara topologia + consume</pre></figure>
+<hr>
+<h2 id="3-bases-de-dados">3. Bases de dados</h2>
+<p>Cada serviço tem a sua base PostgreSQL 16 (<em>Database-per-Service</em>). Nenhum serviço acede à base de outro: os dados de outros serviços são obtidos por REST (C10) ou chegam em eventos (C16/C17).</p>
+<h3 id="31-modelo-de-dados-users-db">3.1 Modelo de dados: users-db</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 9</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">erDiagram
+    USERS {
+        uuid id PK
+        string name &quot;VARCHAR(120)&quot;
+        string email UK &quot;VARCHAR(180), indexado&quot;
+        string password_hash &quot;pbkdf2_sha256 iter salt hash&quot;
+        string role &quot;CAMPUS_USER, TECHNICIAN ou ADMIN, indexado&quot;
+        string department &quot;VARCHAR(100), opcional&quot;
+        timestamptz created_at
+    }</pre></figure>
+<h3 id="32-modelo-de-dados-incidents-db">3.2 Modelo de dados: incidents-db</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 10</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">erDiagram
+    INCIDENTS ||--o{ OUTBOX_EVENTS : &quot;aggregate_id (referência lógica)&quot;
+    INCIDENTS {
+        uuid id PK
+        string title &quot;VARCHAR(160)&quot;
+        string category &quot;indexado&quot;
+        string location &quot;VARCHAR(160)&quot;
+        text description
+        string priority &quot;indexado&quot;
+        string status &quot;indexado&quot;
+        uuid reporter_id &quot;indexado, id em users-db&quot;
+        uuid assigned_technician_id &quot;indexado, id em users-db&quot;
+        text resolution_notes
+        int version &quot;OCC, incrementa a cada mutação&quot;
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz closed_at
+    }
+    OUTBOX_EVENTS {
+        bigint id PK &quot;autoincrement, define a ordem de leitura&quot;
+        uuid event_id UK &quot;chave de idempotência&quot;
+        uuid aggregate_id &quot;indexado, id do incidente&quot;
+        string event_type
+        string routing_key
+        jsonb payload &quot;envelope completo do evento&quot;
+        string status &quot;PENDING ou PUBLISHED&quot;
+        int attempts
+        text last_error
+        timestamptz created_at
+        timestamptz published_at
+    }</pre></figure>
+<p>Índice composto <code>ix_outbox_status_id (status, id)</code> para a consulta do relay.</p>
+<h3 id="33-modelo-de-dados-notifications-db">3.3 Modelo de dados: notifications-db</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 11</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">erDiagram
+    NOTIFICATIONS {
+        uuid id PK
+        uuid event_id UK &quot;idempotência, vem de outbox_events.event_id&quot;
+        uuid incident_id &quot;indexado&quot;
+        int incident_version &quot;ordem lógica&quot;
+        string event_type &quot;indexado&quot;
+        uuid recipient_id &quot;reporter ou técnico&quot;
+        string recipient_role
+        string channel &quot;SYSTEM_LOG&quot;
+        text message
+        jsonb payload &quot;envelope recebido&quot;
+        string correlation_id
+        string processed_by_instance &quot;indexado, réplica consumidora&quot;
+        timestamptz occurred_at
+        timestamptz processed_at
+    }</pre></figure>
+<p>Índice composto <code>ix_notifications_incident_version (incident_id, incident_version)</code>.</p>
+<h3 id="34-referencias-entre-bases-sem-chaves-estrangeiras">3.4 Referências entre bases (sem chaves estrangeiras)</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 12</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">flowchart LR
+    subgraph UDB[&quot;users-db&quot;]
+        U[&quot;users.id&quot;]
+    end
+    subgraph IDB[&quot;incidents-db&quot;]
+        I[&quot;incidents.reporter_id&lt;br/&gt;incidents.assigned_technician_id&quot;]
+        O[&quot;outbox_events.event_id&lt;br/&gt;outbox_events.payload&quot;]
+    end
+    subgraph NDB[&quot;notifications-db&quot;]
+        N[&quot;notifications.event_id&lt;br/&gt;notifications.recipient_id&lt;br/&gt;notifications.payload&quot;]
+    end
+
+    I -.-&gt;|&quot;validado por REST (C10), não por FK&quot;| U
+    O -.-&gt;|&quot;copiado via RabbitMQ (C16, C17)&quot;| N
+    N -.-&gt;|&quot;recipient_id contém um users.id&quot;| U</pre></figure>
+<p>A integridade entre serviços é garantida pela aplicação (validação via C10 antes de gravar) e não pela base de dados, o que mantém as bases independentes.</p>
+<h3 id="35-ligacoes-e-pools">3.5 Ligações e pools</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 13</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">flowchart LR
+    subgraph USP[&quot;users-service&quot;]
+        UE[&quot;AsyncEngine&lt;br/&gt;pool 10 + overflow 10&lt;br/&gt;pool_pre_ping&quot;]
+    end
+    subgraph ISP[&quot;incidents-service-1 e 2&quot;]
+        IE1[&quot;AsyncEngine réplica 1&lt;br/&gt;pool 15 + overflow 15&quot;]
+        IE2[&quot;AsyncEngine réplica 2&lt;br/&gt;pool 15 + overflow 15&quot;]
+    end
+    subgraph NSP[&quot;notifications-service-1 e 2&quot;]
+        NE1[&quot;AsyncEngine réplica 1&lt;br/&gt;pool 15 + overflow 15&quot;]
+        NE2[&quot;AsyncEngine réplica 2&lt;br/&gt;pool 15 + overflow 15&quot;]
+    end
+
+    UE --&gt;|&quot;C13 até 20 ligações&quot;| UDB[(&quot;users-db&quot;)]
+    IE1 --&gt;|&quot;C14 até 30 ligações&quot;| IDB[(&quot;incidents-db&quot;)]
+    IE2 --&gt;|&quot;C14 até 30 ligações&quot;| IDB
+    NE1 --&gt;|&quot;C15 até 30 ligações&quot;| NDB[(&quot;notifications-db&quot;)]
+    NE2 --&gt;|&quot;C15 até 30 ligações&quot;| NDB</pre></figure>
+<p>Cada pedido HTTP recebe uma sessão própria (<code>get_db</code>). O Outbox Relay e o consumidor AMQP abrem as suas sessões a partir do mesmo pool. No pior caso, cada base de incidentes ou notificações recebe 60 ligações, abaixo do limite por omissão do PostgreSQL (100).</p>
+<h3 id="36-criacao-do-esquema-entre-replicas">3.6 Criação do esquema entre réplicas</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 14</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">sequenceDiagram
+    participant R1 as incidents-service-1
+    participant R2 as incidents-service-2
+    participant IDB as incidents-db
+
+    par Arranque simultâneo
+        R1-&gt;&gt;IDB: BEGIN, SELECT pg_advisory_xact_lock(2001)
+        IDB--&gt;&gt;R1: lock obtido
+    and
+        R2-&gt;&gt;IDB: BEGIN, SELECT pg_advisory_xact_lock(2001)
+        Note over R2,IDB: fica à espera do lock
+    end
+    R1-&gt;&gt;IDB: CREATE TABLE incidents, outbox_events (se não existirem)
+    R1-&gt;&gt;IDB: COMMIT (liberta o lock)
+    IDB--&gt;&gt;R2: lock obtido
+    R2-&gt;&gt;IDB: CREATE TABLE IF NOT EXISTS (nada a fazer)
+    R2-&gt;&gt;IDB: COMMIT</pre></figure>
+<p>O mesmo padrão é usado no <code>notifications-service</code> (lock <code>3001</code>) e no <code>users-service</code> (<code>1001</code> para o esquema e <code>1002</code> para o administrador inicial).</p>
+<h3 id="37-concorrencia-otimista-entre-replicas-occ">3.7 Concorrência otimista entre réplicas (OCC)</h3>
+<p>Cenário do <code>demo_concurrency.py</code>: duas atribuições simultâneas sobre a versão 1 do mesmo incidente, distribuídas pelo Nginx por réplicas diferentes.</p>
+<figure class="dg"><div class="bar"><span>Diagrama 15</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">sequenceDiagram
+    autonumber
+    actor A as Admin (pedido 1)
+    actor B as Admin (pedido 2)
+    participant N as Nginx
+    participant R1 as incidents-service-1
+    participant R2 as incidents-service-2
+    participant IDB as incidents-db
+
+    par
+        A-&gt;&gt;N: POST /assign (If-Match &quot;1&quot;, técnico A)
+        N-&gt;&gt;R1: C8
+    and
+        B-&gt;&gt;N: POST /assign (If-Match &quot;1&quot;, técnico B)
+        N-&gt;&gt;R2: C8
+    end
+    R2-&gt;&gt;IDB: C14 UPDATE incidents SET ..., version = 2 WHERE id AND version = 1
+    IDB--&gt;&gt;R2: 1 linha (bloqueia a linha até ao COMMIT)
+    R1-&gt;&gt;IDB: C14 UPDATE ... WHERE id AND version = 1
+    Note over R1,IDB: espera pelo COMMIT de R2
+    R2-&gt;&gt;IDB: INSERT outbox_events, COMMIT
+    IDB--&gt;&gt;R1: 0 linhas (a versão já é 2)
+    R1-&gt;&gt;IDB: ROLLBACK
+    R2--&gt;&gt;N: 200 (ETag &quot;2&quot;)
+    R1--&gt;&gt;N: 409 VERSION_CONFLICT (expected 1, current 2)
+    N--&gt;&gt;B: 200
+    N--&gt;&gt;A: 409</pre></figure>
+<h3 id="38-idempotencia-entre-consumidores">3.8 Idempotência entre consumidores</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 16</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">sequenceDiagram
+    participant MQ as RabbitMQ
+    participant N1 as notifications-service-1
+    participant N2 as notifications-service-2
+    participant NDB as notifications-db
+
+    MQ-&gt;&gt;N1: C17 evento E (event_id X)
+    N1-&gt;&gt;NDB: C15 INSERT notifications (event_id X)
+    NDB--&gt;&gt;N1: OK
+    N1-&gt;&gt;MQ: C18 ack
+    Note over MQ: o mesmo evento chega de novo&lt;br/&gt;(republicação do relay ou injeção pelo demo via C4)
+    MQ-&gt;&gt;N2: C17 evento E (event_id X)
+    N2-&gt;&gt;NDB: C15 INSERT notifications (event_id X)
+    NDB--&gt;&gt;N2: violação UNIQUE(event_id)
+    N2-&gt;&gt;MQ: C18 ack (duplicado ignorado, nada é gravado)</pre></figure>
+<h3 id="39-filtragem-por-papel-nas-consultas">3.9 Filtragem por papel nas consultas</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 17</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">flowchart TB
+    T[&quot;Pedido GET com JWT válido&quot;] --&gt; R{&quot;Papel no token&quot;}
+
+    R --&gt;|&quot;CAMPUS_USER&quot;| C1[&quot;GET /incidents&lt;br/&gt;WHERE reporter_id = sub&lt;br/&gt;(parâmetro reporter_id ignorado)&quot;]
+    R --&gt;|&quot;CAMPUS_USER&quot;| C2[&quot;GET /incidents/{id}&lt;br/&gt;403 se reporter_id diferente de sub&quot;]
+    R --&gt;|&quot;CAMPUS_USER&quot;| C3[&quot;GET /notifications&lt;br/&gt;WHERE recipient_id = sub&lt;br/&gt;OR payload.data.reporter_id = sub&quot;]
+    R --&gt;|&quot;CAMPUS_USER ou TECHNICIAN&quot;| C4[&quot;GET /users&lt;br/&gt;403 ADMIN_REQUIRED (usar /users/me)&quot;]
+    R --&gt;|&quot;CAMPUS_USER&quot;| C5[&quot;GET /notifications/stats&lt;br/&gt;403 FORBIDDEN_ROLE&quot;]
+
+    R --&gt;|&quot;TECHNICIAN ou ADMIN&quot;| T1[&quot;GET /incidents e /notifications&lt;br/&gt;todos os registos, filtros opcionais&quot;]
+    R --&gt;|&quot;TECHNICIAN ou ADMIN&quot;| T2[&quot;GET /notifications/stats&quot;]
+    R --&gt;|&quot;ADMIN&quot;| A1[&quot;GET /users&lt;br/&gt;lista paginada, filtro role&quot;]</pre></figure>
+<hr>
+<h2 id="4-autenticacao-e-users-service">4. Autenticação e users-service</h2>
+<h3 id="41-visao-geral-da-seguranca">4.1 Visão geral da segurança</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 18</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">flowchart LR
+    U[&quot;users-service&lt;br/&gt;chave privada RSA-2048&lt;br/&gt;(volume users_keys)&quot;]
+    I[&quot;incidents-service&quot;]
+    N[&quot;notifications-service&quot;]
+    C[&quot;Cliente&quot;]
+
+    C --&gt;|&quot;POST /login (rate limit Nginx)&quot;| U
+    U --&gt;|&quot;JWT RS256 (kid, sub, role, email, iss, exp)&quot;| C
+    C --&gt;|&quot;Authorization: Bearer JWT&quot;| I
+    C --&gt;|&quot;Authorization: Bearer JWT&quot;| N
+    U --&gt;|&quot;C11/C12 JWKS (só chave pública)&quot;| I
+    U --&gt;|&quot;C11/C12 JWKS (só chave pública)&quot;| N
+    I --&gt;|&quot;C10 X-Internal-Service-Key (comparação em tempo constante)&quot;| U</pre></figure>
+<ul>
+<li>Apenas o <code>users-service</code> assina tokens; os outros serviços <strong>só verificam</strong> (algoritmo fixo <code>RS256</code>, o que impede <em>algorithm confusion</em> com HS256).</li>
+<li>A comunicação serviço-a-serviço C10 é autenticada com uma chave partilhada (<code>X-Internal-Service-Key</code>) e não com o JWT do utilizador.</li>
+<li>Portas expostas: <code>8080</code> (gateway, todas as interfaces) e <code>5672</code>/<code>15672</code> (RabbitMQ, apenas <code>127.0.0.1</code>).</li>
+</ul>
+<h3 id="42-login-e-emissao-do-token">4.2 Login e emissão do token</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 19</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">sequenceDiagram
+    autonumber
+    actor C as Cliente
+    participant N as Nginx
+    participant U as users-service
+    participant UDB as users-db
+
+    C-&gt;&gt;N: C2 POST /api/users/login {email, password}
+    N-&gt;&gt;N: limit_req login_limit (30/min por IP, burst 15)
+    alt limite excedido
+        N--&gt;&gt;C: 429 RATE_LIMIT_EXCEEDED + Retry-After 2
+    else dentro do limite
+        N-&gt;&gt;U: C7 POST /login
+        U-&gt;&gt;UDB: C13 SELECT users WHERE email
+        UDB--&gt;&gt;U: utilizador e password_hash
+        U-&gt;&gt;U: PBKDF2-HMAC-SHA256 (100 000 iterações) + compare_digest
+        alt credenciais inválidas
+            U--&gt;&gt;N: 401 INVALID_CREDENTIALS
+            N--&gt;&gt;C: 401
+        else credenciais válidas
+            U-&gt;&gt;U: assina JWT RS256 com a chave privada (header kid)
+            U--&gt;&gt;N: 200 {access_token, expires_in 3600, user}
+            N--&gt;&gt;C: 200
+        end
+    end</pre></figure>
+<h3 id="43-registo-de-utilizadores-e-protecao-contra-escalada-de-privilegios">4.3 Registo de utilizadores e proteção contra escalada de privilégios</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 20</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">flowchart TB
+    P[&quot;POST /api/users {role, ...}&quot;] --&gt; R{&quot;role pedido&quot;}
+    R --&gt;|&quot;CAMPUS_USER&quot;| OK[&quot;Permitido sem token&lt;br/&gt;(auto-registo público)&quot;]
+    R --&gt;|&quot;TECHNICIAN ou ADMIN&quot;| T{&quot;Bearer JWT presente?&quot;}
+    T --&gt;|&quot;não&quot;| F1[&quot;403 ADMIN_REQUIRED_FOR_PRIVILEGED_ROLE&quot;]
+    T --&gt;|&quot;sim&quot;| V{&quot;assinatura RS256 válida?&quot;}
+    V --&gt;|&quot;não&quot;| F2[&quot;401 INVALID_TOKEN ou TOKEN_EXPIRED&quot;]
+    V --&gt;|&quot;sim&quot;| A{&quot;papel do token = ADMIN?&quot;}
+    A --&gt;|&quot;não&quot;| F3[&quot;403 ADMIN_REQUIRED_FOR_PRIVILEGED_ROLE&quot;]
+    A --&gt;|&quot;sim&quot;| OK2[&quot;Permitido&quot;]
+    OK --&gt; DB[&quot;C13 INSERT users&lt;br/&gt;(hash PBKDF2 com salt)&quot;]
+    OK2 --&gt; DB
+    DB --&gt;|&quot;email duplicado&quot;| F4[&quot;409 USER_EMAIL_ALREADY_EXISTS&quot;]
+    DB --&gt;|&quot;sucesso&quot;| S[&quot;201 utilizador criado&quot;]</pre></figure>
+<h3 id="44-validacao-de-tokens-nos-outros-servicos-jwks">4.4 Validação de tokens nos outros serviços (JWKS)</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 21</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">flowchart TB
+    IN[&quot;Pedido com Authorization: Bearer JWT&quot;] --&gt; H{&quot;Cabeçalho JWT legível?&quot;}
+    H --&gt;|&quot;não&quot;| E1[&quot;401 INVALID_TOKEN&quot;]
+    H --&gt;|&quot;sim&quot;| ALG{&quot;alg = RS256?&quot;}
+    ALG --&gt;|&quot;não (ex.: HS256)&quot;| E2[&quot;401 INVALID_TOKEN&quot;]
+    ALG --&gt;|&quot;sim&quot;| K{&quot;kid na cache local?&quot;}
+    K --&gt;|&quot;sim&quot;| DEC[&quot;Verifica assinatura, exp, iss,&lt;br/&gt;claims sub, role, email, iat&quot;]
+    K --&gt;|&quot;não&quot;| REF[&quot;C11/C12 GET /.well-known/jwks.json&lt;br/&gt;(timeout 3 s)&quot;]
+    REF --&gt; K2{&quot;kid agora conhecido?&quot;}
+    K2 --&gt;|&quot;sim&quot;| DEC
+    K2 --&gt;|&quot;não e cache vazia&quot;| E3[&quot;503 JWKS_UNAVAILABLE&quot;]
+    K2 --&gt;|&quot;não e cache com outras chaves&quot;| E4[&quot;401 INVALID_TOKEN&quot;]
+    DEC --&gt;|&quot;expirado&quot;| E5[&quot;401 TOKEN_EXPIRED&quot;]
+    DEC --&gt;|&quot;inválido&quot;| E6[&quot;401 INVALID_TOKEN&quot;]
+    DEC --&gt;|&quot;válido&quot;| OK[&quot;AuthenticatedActor (user_id, role, email)&quot;]</pre></figure>
+<p>Como a chave pública fica em cache, os serviços continuam a validar tokens mesmo com o <code>users-service</code> em baixo.</p>
+<h3 id="45-revalidacao-do-utilizador-incidents--users-com-retry-backoff-e-cache">4.5 Revalidação do utilizador: Incidents → Users com retry, backoff e cache</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 22</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">sequenceDiagram
+    autonumber
+    participant I as incidents-service (UsersClient)
+    participant U as users-service
+    participant K as Cache TTL local (60 s, por réplica)
+
+    I-&gt;&gt;U: C10 tentativa 1 GET /{user_id} (timeout 2 s)
+    alt 200
+        U--&gt;&gt;I: utilizador
+        I-&gt;&gt;K: guarda (expira em 60 s)
+        Note over I: segue a operação normalmente
+    else 404
+        U--&gt;&gt;I: 404
+        I-&gt;&gt;K: remove entrada
+        Note over I: 404 USER_NOT_FOUND, sem novas tentativas
+    else erro de rede, timeout ou 5xx
+        Note over I: espera 0,2 s + jitter (0,02 a 0,1 s)
+        I-&gt;&gt;U: C10 tentativa 2
+        Note over I: espera 0,4 s + jitter
+        I-&gt;&gt;U: C10 tentativa 3
+        I-&gt;&gt;K: procura entrada válida
+        alt entrada em cache
+            K--&gt;&gt;I: utilizador
+            Note over I: modo degradado, resposta com X-Degraded-Mode true
+        else sem entrada
+            Note over I: 503 USERS_SERVICE_UNAVAILABLE
+        end
+    end</pre></figure>
+<p>A cache é local a cada réplica: um utilizador pode estar na cache da réplica 1 e não na da réplica 2. Por isso, o <code>demo_fault_tolerance.py</code> aquece a cache com dois pedidos (um por réplica).</p>
+<hr>
+<h2 id="5-rabbitmq--comunicacao-assincrona">5. RabbitMQ — comunicação assíncrona</h2>
+<p>O RabbitMQ desacopla o <code>incidents-service</code> (produtor) do <code>notifications-service</code> (consumidor). Os eventos são publicados pelo <strong>Outbox Relay</strong> (C16) e consumidos em regime de <strong>Competing Consumers</strong> pelas duas réplicas de notificações (C17/C18).</p>
+<h3 id="51-topologia-de-exchanges-e-filas">5.1 Topologia de exchanges e filas</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 23</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">flowchart LR
+    subgraph PROD[&quot;Produtores (C16)&quot;]
+        R1[&quot;Outbox Relay&lt;br/&gt;incidents-service-1&quot;]
+        R2[&quot;Outbox Relay&lt;br/&gt;incidents-service-2&quot;]
+    end
+
+    SCR[&quot;Scripts de demo (C4)&lt;br/&gt;Management HTTP API&quot;]
+
+    EX{{&quot;Exchange campus.incidents&lt;br/&gt;tipo topic · durable&quot;}}
+    Q[[&quot;Fila notifications.events.queue&lt;br/&gt;durable&lt;br/&gt;x-dead-letter-exchange = campus.incidents.dlx&lt;br/&gt;x-dead-letter-routing-key = dead&quot;]]
+    RQ[[&quot;Fila notifications.retry.queue&lt;br/&gt;durable&lt;br/&gt;x-message-ttl = 5000 ms&lt;br/&gt;x-dead-letter-exchange = (default)&lt;br/&gt;x-dead-letter-routing-key = notifications.events.queue&quot;]]
+    DEF{{&quot;Default exchange&lt;br/&gt;(nome vazio, direct)&quot;}}
+    DLX{{&quot;Exchange campus.incidents.dlx&lt;br/&gt;tipo direct · durable&quot;}}
+    DLQ[[&quot;Fila notifications.dlq&lt;br/&gt;durable&quot;]]
+
+    subgraph CONS[&quot;Consumidores (C17 / C18)&quot;]
+        N1[&quot;notifications-service-1&lt;br/&gt;prefetch=1 · ACK manual&quot;]
+        N2[&quot;notifications-service-2&lt;br/&gt;prefetch=1 · ACK manual&quot;]
+    end
+
+    R1 --&gt;|&quot;incident.created&lt;br/&gt;incident.assigned&lt;br/&gt;incident.status_updated&lt;br/&gt;incident.closed&quot;| EX
+    R2 --&gt;|&quot;mesmas routing keys&quot;| EX
+    SCR --&gt;|&quot;duplicado / poison pill&quot;| EX
+
+    EX --&gt;|&quot;binding incident.#&quot;| Q
+    Q --&gt;|&quot;C17 deliver&quot;| N1
+    Q --&gt;|&quot;C17 deliver&quot;| N2
+
+    N1 --&gt;|&quot;C18 erro transitório&lt;br/&gt;publish com x-retry-count+1&quot;| DEF
+    N2 --&gt;|&quot;C18 erro transitório&quot;| DEF
+    DEF --&gt;|&quot;routing key = nome da fila&quot;| RQ
+    RQ --&gt;|&quot;TTL expira (dead-letter)&quot;| DEF
+    DEF --&gt;|&quot;routing key notifications.events.queue&quot;| Q
+
+    N1 --&gt;|&quot;C18 nack requeue=false&lt;br/&gt;(poison pill ou retries esgotados)&quot;| Q
+    Q --&gt;|&quot;dead-letter, routing key dead&quot;| DLX
+    DLX --&gt;|&quot;binding dead&quot;| DLQ</pre></figure>
+<p><strong>Quem declara o quê:</strong> o Outbox Relay declara apenas a exchange <code>campus.incidents</code>. As filas, a DLX e os bindings são todos declarados pelo <code>notifications-service</code> no arranque (<code>_setup_topology</code>). Todas as entidades são <code>durable</code> e as mensagens são <code>PERSISTENT</code>, guardadas no volume <code>rabbitmq_data</code>, pelo que sobrevivem a um reinício do broker.</p>
+<h3 id="52-formato-da-mensagem-amqp">5.2 Formato da mensagem AMQP</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th align="left">Propriedade AMQP</th>
+<th align="left">Valor</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>routing_key</code></td>
+<td align="left">Tipo de evento (<code>incident.created</code>, <code>incident.assigned</code>, <code>incident.status_updated</code>, <code>incident.closed</code>)</td>
+</tr>
+<tr>
+<td align="left"><code>message_id</code></td>
+<td align="left"><code>event_id</code> (UUID, chave de idempotência)</td>
+</tr>
+<tr>
+<td align="left"><code>correlation_id</code></td>
+<td align="left"><code>X-Correlation-ID</code> do pedido HTTP original</td>
+</tr>
+<tr>
+<td align="left"><code>type</code></td>
+<td align="left">Tipo de evento</td>
+</tr>
+<tr>
+<td align="left"><code>content_type</code></td>
+<td align="left"><code>application/json</code></td>
+</tr>
+<tr>
+<td align="left"><code>delivery_mode</code></td>
+<td align="left"><code>2</code> (persistente)</td>
+</tr>
+<tr>
+<td align="left"><code>headers.x-retry-count</code></td>
+<td align="left"><code>0</code> na publicação; incrementado em cada retry</td>
+</tr>
+</tbody></table></div>
+<p>Corpo (envelope canónico, <code>schema_version = 1</code>):</p>
+<pre class="code"><code>{
+  &quot;event_id&quot;: &quot;uuid&quot;,
+  &quot;event_type&quot;: &quot;incident.assigned&quot;,
+  &quot;schema_version&quot;: 1,
+  &quot;occurred_at&quot;: &quot;2026-12-17T10:00:00+00:00&quot;,
+  &quot;correlation_id&quot;: &quot;…&quot;,
+  &quot;producer_instance&quot;: &quot;incidents-service-2&quot;,
+  &quot;data&quot;: {
+    &quot;incident_id&quot;: &quot;uuid&quot;, &quot;incident_version&quot;: 2,
+    &quot;title&quot;: &quot;…&quot;, &quot;category&quot;: &quot;EQUIPMENT&quot;, &quot;location&quot;: &quot;…&quot;, &quot;priority&quot;: &quot;HIGH&quot;,
+    &quot;previous_status&quot;: &quot;OPEN&quot;, &quot;status&quot;: &quot;ASSIGNED&quot;,
+    &quot;reporter_id&quot;: &quot;uuid&quot;, &quot;assigned_technician_id&quot;: &quot;uuid&quot;,
+    &quot;actor_id&quot;: &quot;uuid&quot;, &quot;actor_role&quot;: &quot;ADMIN&quot;, &quot;resolution_notes&quot;: null
+  }
+}</code></pre>
+<h3 id="53-ciclo-de-vida-de-uma-mensagem-no-consumidor">5.3 Ciclo de vida de uma mensagem no consumidor</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 24</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">sequenceDiagram
+    autonumber
+    participant MQ as RabbitMQ&lt;br/&gt;notifications.events.queue
+    participant NS as notifications-service (réplica 1 ou 2)
+    participant NDB as notifications-db
+    participant RQ as notifications.retry.queue
+    participant DLQ as campus.incidents.dlx para notifications.dlq
+
+    MQ-&gt;&gt;NS: C17 deliver (prefetch 1, sem ACK automático)
+    NS-&gt;&gt;NS: json.loads + validação Pydantic do envelope
+
+    alt Payload inválido (poison pill)
+        NS-&gt;&gt;MQ: C18 nack(requeue=false)
+        MQ-&gt;&gt;DLQ: dead-letter imediato (routing key dead)
+    else Payload válido
+        NS-&gt;&gt;NDB: C15 INSERT notifications (UNIQUE event_id)
+        alt Commit com sucesso
+            NDB--&gt;&gt;NS: OK
+            NS-&gt;&gt;MQ: C18 basic.ack
+        else IntegrityError (event_id já existe)
+            NDB--&gt;&gt;NS: violação UNIQUE
+            Note over NS: Duplicado ignorado (idempotência)
+            NS-&gt;&gt;MQ: C18 basic.ack
+        else Erro transitório e x-retry-count menor que 3
+            NDB--&gt;&gt;NS: erro (por exemplo BD indisponível)
+            NS-&gt;&gt;RQ: C18 publish na default exchange (x-retry-count + 1)
+            NS-&gt;&gt;MQ: C18 basic.ack do original
+            Note over RQ: aguarda TTL de 5 s
+            RQ-&gt;&gt;MQ: dead-letter de volta à fila principal
+        else Erro transitório e retries esgotados
+            NS-&gt;&gt;MQ: C18 nack(requeue=false)
+            MQ-&gt;&gt;DLQ: dead-letter (routing key dead)
+        end
+    end</pre></figure>
+<h3 id="54-distribuicao-entre-replicas-competing-consumers">5.4 Distribuição entre réplicas (Competing Consumers)</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 25</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">sequenceDiagram
+    participant MQ as notifications.events.queue
+    participant N1 as notifications-service-1
+    participant N2 as notifications-service-2
+
+    MQ-&gt;&gt;N1: mensagem 1
+    MQ-&gt;&gt;N2: mensagem 2
+    Note over N1,N2: prefetch_count=1, cada réplica só recebe nova mensagem depois do ACK da anterior
+    N1-&gt;&gt;MQ: ack 1
+    MQ-&gt;&gt;N1: mensagem 3
+    N2-&gt;&gt;MQ: ack 2
+    MQ-&gt;&gt;N2: mensagem 4</pre></figure>
+<p>Cada notificação grava <code>processed_by_instance</code>, o que permite ver a distribuição em <code>GET /api/notifications/stats</code>.</p>
+<h3 id="55-ligacao-e-recuperacao">5.5 Ligação e recuperação</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 26</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">stateDiagram-v2
+    state &quot;Consumidor (connect_robust)&quot; as CONS {
+        [*] --&gt; Ligando
+        Ligando --&gt; Consumindo : ligação, QoS, topologia e consume
+        Ligando --&gt; Espera3s : falha na ligação inicial
+        Espera3s --&gt; Ligando
+        Consumindo --&gt; Reconectando : broker cai (ready 503, live 200)
+        Reconectando --&gt; Consumindo : aio-pika restaura canal e consumo
+    }</pre></figure>
+<figure class="dg"><div class="bar"><span>Diagrama 27</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">stateDiagram-v2
+    state &quot;Outbox Relay (connect simples)&quot; as REL {
+        [*] --&gt; Ligado : ligação inicial com publisher confirms
+        [*] --&gt; Desligado : broker indisponível no arranque
+        Ligado --&gt; Desligado : erro ao publicar (fecha ligação)
+        Desligado --&gt; Desligado : ciclo de 0,5 s, eventos ficam PENDING
+        Desligado --&gt; Ligado : nova ligação bem sucedida
+    }</pre></figure>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th align="left">Componente</th>
+<th align="left">Comportamento em falha do broker</th>
+<th align="left">Probe</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">Outbox Relay (C16)</td>
+<td align="left">Os eventos ficam <code>PENDING</code> na BD; nova tentativa de ligação a cada ciclo (0,5 s)</td>
+<td align="left"><code>incidents /health/ready</code> devolve <code>200</code> com <code>status=degraded</code></td>
+</tr>
+<tr>
+<td align="left">Consumidor (C17/C18)</td>
+<td align="left">Reconexão automática da biblioteca; se a ligação inicial falhar, nova tentativa a cada 3 s</td>
+<td align="left"><code>notifications /health/ready</code> devolve <code>503</code>; <code>/health/live</code> mantém <code>200</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>Notas para a defesa:</strong></p>
+<ul>
+<li>A semântica de entrega é <strong>at-least-once</strong>: pode haver duplicados (por exemplo, se o relay publicar e falhar antes do <code>COMMIT</code>), que são absorvidos pelo <code>UNIQUE(event_id)</code>.</li>
+<li>A <strong>ordem de entrega não é garantida</strong> (2 relays, 2 consumidores e a fila de retry). A ordem lógica é reconstruída na leitura: <code>GET /api/notifications?incident_id=…</code> ordena por <code>incident_version</code>.</li>
+<li>Como as filas são declaradas pelo consumidor, um evento publicado antes de o <code>notifications-service</code> ter arrancado pela primeira vez não teria fila de destino. Depois da primeira execução, a topologia persiste no volume do broker.</li>
+</ul>
+<hr>
+<h2 id="6-transactional-outbox-e-ciclo-de-vida-do-incidente">6. Transactional Outbox e ciclo de vida do incidente</h2>
+<p>O padrão <strong>Transactional Outbox</strong> resolve o problema do <em>dual write</em> (gravar na BD <strong>e</strong> publicar no broker não é atómico). O <code>incidents-service</code> grava a mutação e o evento na <strong>mesma transação</strong> (C14). Um processo em segundo plano, o <strong>Outbox Relay</strong> (que corre dentro de cada réplica), lê os eventos pendentes e publica-os no RabbitMQ (C16).</p>
+<h3 id="61-maquina-de-estados-do-incidente-e-eventos-emitidos">6.1 Máquina de estados do incidente e eventos emitidos</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 28</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">stateDiagram-v2
+    [*] --&gt; OPEN : POST /incidents, emite incident.created
+    OPEN --&gt; ASSIGNED : POST /assign, emite incident.assigned
+    ASSIGNED --&gt; IN_PROGRESS : PATCH /status, emite incident.status_updated
+    ASSIGNED --&gt; RESOLVED : PATCH /status, emite incident.status_updated
+    IN_PROGRESS --&gt; RESOLVED : PATCH /status, emite incident.status_updated
+    IN_PROGRESS --&gt; ASSIGNED : PATCH /status, emite incident.status_updated
+    RESOLVED --&gt; IN_PROGRESS : PATCH /status, emite incident.status_updated
+    IN_PROGRESS --&gt; ASSIGNED : POST /assign (reatribuição)
+    RESOLVED --&gt; ASSIGNED : POST /assign (reatribuição)
+    OPEN --&gt; CLOSED : POST /close (só ADMIN), emite incident.closed
+    ASSIGNED --&gt; CLOSED : POST /close, emite incident.closed
+    IN_PROGRESS --&gt; CLOSED : POST /close, emite incident.closed
+    RESOLVED --&gt; CLOSED : POST /close, emite incident.closed
+    CLOSED --&gt; [*]</pre></figure>
+<p>Todas as mutações exigem papel <code>TECHNICIAN</code> ou <code>ADMIN</code> (exceto a criação) e a versão esperada (<code>If-Match</code> ou <code>expected_version</code>). <code>ASSIGNED</code> também pode ser reatribuído a outro técnico. Um incidente <code>CLOSED</code> não aceita mais alterações (<code>409 INCIDENT_ALREADY_CLOSED</code>).</p>
+<h3 id="62-escrita-atomica-mutacao--evento-com-occ">6.2 Escrita atómica: mutação + evento (com OCC)</h3>
+<p>Exemplo com <code>POST /api/incidents/{id}/assign</code>; <code>PATCH /status</code> e <code>POST /close</code> seguem o mesmo padrão.</p>
+<figure class="dg"><div class="bar"><span>Diagrama 29</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">sequenceDiagram
+    autonumber
+    actor C as Cliente
+    participant N as Nginx
+    participant I as incidents-service
+    participant U as users-service
+    participant IDB as incidents-db
+
+    C-&gt;&gt;N: C2 POST /api/incidents/{id}/assign (If-Match &quot;1&quot;, technician_id)
+    N-&gt;&gt;I: C8 POST /{id}/assign
+    I-&gt;&gt;U: C10 GET /{actor_id} (papel ADMIN ou TECHNICIAN?)
+    U--&gt;&gt;I: 200
+    I-&gt;&gt;U: C10 GET /{technician_id} (é TECHNICIAN?)
+    U--&gt;&gt;I: 200
+    I-&gt;&gt;IDB: C14 SELECT incidents WHERE id (máquina de estados)
+    I-&gt;&gt;IDB: C14 UPDATE incidents SET status ASSIGNED, version = version+1&lt;br/&gt;WHERE id = :id AND version = 1 RETURNING version
+
+    alt 0 linhas afetadas (outra réplica alterou primeiro)
+        I-&gt;&gt;IDB: ROLLBACK
+        I--&gt;&gt;N: 409 VERSION_CONFLICT (expected 1, current 2)
+        N--&gt;&gt;C: 409
+    else 1 linha afetada
+        I-&gt;&gt;IDB: C14 INSERT outbox_events (PENDING, incident.assigned, payload JSONB)
+        I-&gt;&gt;IDB: COMMIT (incidente e evento juntos)
+        I--&gt;&gt;N: 200 + ETag &quot;2&quot;
+        N--&gt;&gt;C: 200
+    end</pre></figure>
+<h3 id="63-publicacao-pelo-outbox-relay-2-replicas-em-paralelo">6.3 Publicação pelo Outbox Relay (2 réplicas em paralelo)</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 30</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">sequenceDiagram
+    autonumber
+    participant R1 as Outbox Relay&lt;br/&gt;incidents-service-1
+    participant R2 as Outbox Relay&lt;br/&gt;incidents-service-2
+    participant IDB as incidents-db&lt;br/&gt;outbox_events
+    participant MQ as RabbitMQ&lt;br/&gt;campus.incidents
+
+    par Réplica 1
+        R1-&gt;&gt;IDB: BEGIN, SELECT ... WHERE status PENDING&lt;br/&gt;ORDER BY id LIMIT 20 FOR UPDATE SKIP LOCKED
+        IDB--&gt;&gt;R1: eventos 1 a 20 (bloqueados)
+    and Réplica 2
+        R2-&gt;&gt;IDB: BEGIN, mesma query
+        IDB--&gt;&gt;R2: eventos 21 a 40 (ignora as linhas bloqueadas por R1)
+    end
+
+    loop Para cada evento do lote
+        R1-&gt;&gt;MQ: C16 basic.publish (persistent, message_id = event_id)
+        alt Publisher confirm recebido
+            MQ--&gt;&gt;R1: confirm
+            R1-&gt;&gt;R1: status PUBLISHED, published_at = agora, attempts+1
+        else Falha na publicação
+            R1-&gt;&gt;R1: last_error, attempts+1, fecha a ligação e interrompe o lote
+        end
+    end
+    R1-&gt;&gt;IDB: COMMIT (liberta os bloqueios)
+
+    alt Broker indisponível antes do lote
+        R2-&gt;&gt;MQ: C16 tentativa de ligação
+        MQ--xR2: erro de ligação
+        R2-&gt;&gt;IDB: attempts+1, last_error, COMMIT (continuam PENDING)
+    end
+
+    Note over R1,R2: Sem eventos: dorme 0,5 s. Com eventos publicados: novo ciclo imediato.&lt;br/&gt;A cada 300 s: DELETE dos PUBLISHED com published_at anterior a agora - 24 h</pre></figure>
+<h3 id="64-estados-de-um-registo-outboxevents">6.4 Estados de um registo <code>outbox_events</code></h3>
+<figure class="dg"><div class="bar"><span>Diagrama 31</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">stateDiagram-v2
+    [*] --&gt; PENDING : INSERT na transação da mutação
+    PENDING --&gt; PENDING : broker indisponível ou falha na publicação (attempts+1, last_error)
+    PENDING --&gt; PUBLISHED : publisher confirm e COMMIT do relay
+    PUBLISHED --&gt; [*] : pruning após OUTBOX_RETENTION_HOURS (24 h)</pre></figure>
+<h3 id="65-garantias-e-parametros">6.5 Garantias e parâmetros</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th align="left">Aspeto</th>
+<th align="left">Implementação</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">Atomicidade</td>
+<td align="left">Incidente e evento na mesma transação PostgreSQL: ou existem os dois, ou nenhum</td>
+</tr>
+<tr>
+<td align="left">Sem trabalho duplicado entre réplicas</td>
+<td align="left"><code>FOR UPDATE SKIP LOCKED</code></td>
+</tr>
+<tr>
+<td align="left">Durabilidade no broker</td>
+<td align="left"><em>Publisher confirms</em> + <code>delivery_mode=PERSISTENT</code></td>
+</tr>
+<tr>
+<td align="left">Duplicados residuais</td>
+<td align="left">Crash entre o <em>confirm</em> e o <code>COMMIT</code> leva a nova publicação; absorvido pelo <code>UNIQUE(event_id)</code> no consumidor</td>
+</tr>
+<tr>
+<td align="left">Crescimento da tabela</td>
+<td align="left"><em>Pruning</em> periódico (<code>OUTBOX_PRUNE_INTERVAL_SECONDS=300</code>, <code>OUTBOX_RETENTION_HOURS=24</code>)</td>
+</tr>
+<tr>
+<td align="left">Observabilidade</td>
+<td align="left"><code>GET /api/incidents/health/ready</code> devolve <code>outbox_pending_events</code>, <code>outbox_pruned_total</code> e <code>rabbitmq_relay</code></td>
+</tr>
+<tr>
+<td align="left">Parâmetros</td>
+<td align="left"><code>OUTBOX_POLL_INTERVAL_SECONDS=0.5</code>, lote de 20 eventos, timeout de publicação 5 s, timeout de ligação 5 s</td>
+</tr>
+</tbody></table></div>
+<hr>
+<h2 id="7-nginx--api-gateway-e-load-balancer">7. Nginx — API Gateway e Load Balancer</h2>
+<p>O Nginx é o <strong>ponto de entrada único</strong> (porta <code>8080</code> no anfitrião). Serve o frontend, encaminha os pedidos <code>/api/*</code> para os serviços, faz balanceamento Round-Robin e <em>failover</em> entre réplicas, limita tentativas de login e gera/propaga o <code>X-Correlation-ID</code>.</p>
+<h3 id="71-encaminhamento-de-pedidos-blocos-location">7.1 Encaminhamento de pedidos (blocos <code>location</code>)</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 32</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">flowchart TB
+    REQ[&quot;Pedido HTTP em :80 (host :8080)&lt;br/&gt;C1 / C2 / C3&quot;]
+    CID[&quot;map: correlation_id =&lt;br/&gt;X-Correlation-ID do cliente ou $request_id&quot;]
+    REQ --&gt; CID --&gt; M{&quot;Correspondência de location&lt;br/&gt;(exatas primeiro, depois regex por ordem, por fim prefixo /)&quot;}
+
+    M --&gt;|&quot;= /health&quot;| H[&quot;200 JSON&lt;br/&gt;status ok, service api-gateway&lt;br/&gt;(responde o próprio Nginx)&quot;]
+
+    M --&gt;|&quot;= /api/users/login&quot;| RL{&quot;limit_req zone=login_limit&lt;br/&gt;30 pedidos/min por IP&lt;br/&gt;burst=15 nodelay&quot;}
+    RL --&gt;|&quot;dentro do limite&quot;| RW1[&quot;rewrite /api/users/login para /login&quot;]
+    RL --&gt;|&quot;excedido&quot;| E429[&quot;429 RATE_LIMIT_EXCEEDED&lt;br/&gt;JSON + Retry-After: 2&quot;]
+    RW1 --&gt; UB
+
+    M --&gt;|&quot;~ ^/api/users(/.*)?$&quot;| RW2[&quot;rewrite remove /api/users&quot;] --&gt; UB
+    M --&gt;|&quot;~ ^/api/incidents(/.*)?$&quot;| RW3[&quot;rewrite remove /api/incidents&quot;] --&gt; IB
+    M --&gt;|&quot;~ ^/api/notifications(/.*)?$&quot;| RW4[&quot;rewrite remove /api/notifications&quot;] --&gt; NB
+    M --&gt;|&quot;/ (restantes caminhos)&quot;| ST[&quot;Ficheiros estáticos /usr/share/nginx/html&lt;br/&gt;try_files uri, uri/, /index.html&quot;]
+
+    subgraph UPS[&quot;Upstreams (zone + resolve, DNS 127.0.0.11 valid=5s, C6)&quot;]
+        UB[&quot;users_backend&lt;br/&gt;users-service:8000&quot;]
+        IB[&quot;incidents_backend (Round-Robin)&lt;br/&gt;incidents-service-1:8000&lt;br/&gt;incidents-service-2:8000&quot;]
+        NB[&quot;notifications_backend (Round-Robin)&lt;br/&gt;notifications-service-1:8000&lt;br/&gt;notifications-service-2:8000&quot;]
+    end
+
+    UB --&gt;|&quot;C7&quot;| US[&quot;users-service&quot;]
+    IB --&gt;|&quot;C8&quot;| IS1[&quot;incidents-service-1&quot;]
+    IB --&gt;|&quot;C8&quot;| IS2[&quot;incidents-service-2&quot;]
+    NB --&gt;|&quot;C9&quot;| NS1[&quot;notifications-service-1&quot;]
+    NB --&gt;|&quot;C9&quot;| NS2[&quot;notifications-service-2&quot;]</pre></figure>
+<p>O <code>rewrite</code> remove o prefixo (<code>/api/incidents/abc/assign</code> passa a <code>/abc/assign</code>) e a <em>query string</em> é preservada. Os serviços FastAPI estão configurados com <code>root_path=/api/&lt;serviço&gt;</code>, para que a documentação Swagger gere URLs corretos atrás do gateway.</p>
+<h3 id="72-balanceamento-e-failover">7.2 Balanceamento e failover</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 33</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">sequenceDiagram
+    autonumber
+    actor C as Cliente
+    participant N as Nginx&lt;br/&gt;incidents_backend
+    participant I1 as incidents-service-1
+    participant I2 as incidents-service-2
+
+    C-&gt;&gt;N: GET /api/incidents (pedido A)
+    N-&gt;&gt;I1: C8 GET / (Round-Robin)
+    I1--&gt;&gt;N: 200 (X-Instance-Id incidents-service-1)
+    N--&gt;&gt;C: 200
+    C-&gt;&gt;N: GET /api/incidents (pedido B)
+    N-&gt;&gt;I2: C8 GET /
+    I2--&gt;&gt;N: 200 (X-Instance-Id incidents-service-2)
+    N--&gt;&gt;C: 200
+
+    Note over I1: incidents-service-1 cai
+    C-&gt;&gt;N: GET /api/incidents (pedido C)
+    N-&gt;&gt;I1: C8 tentativa (proxy_connect_timeout 3s)
+    I1--xN: erro de ligação
+    Note over N: proxy_next_upstream error timeout 502 503 504&lt;br/&gt;falha contabilizada (max_fails=2 em fail_timeout=5s)
+    N-&gt;&gt;I2: C8 nova tentativa no servidor seguinte
+    I2--&gt;&gt;N: 200
+    N--&gt;&gt;C: 200 (o cliente não vê a falha)
+    Note over N: Com 2 falhas em 5 s, o servidor 1 fica fora da rotação durante 5 s</pre></figure>
+<p><strong>Nota:</strong> por omissão, o Nginx <strong>não</strong> repete pedidos não idempotentes (<code>POST</code>, <code>PATCH</code>) noutro servidor se o pedido já tiver sido enviado ao primeiro. Para estes métodos, o <em>failover</em> só acontece quando a ligação falha antes do envio (por exemplo, réplica parada).</p>
+<h3 id="73-rate-limiting-no-login">7.3 Rate limiting no login</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 34</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">sequenceDiagram
+    actor A as Cliente (mesmo IP)
+    participant N as Nginx login_limit
+
+    Note over N: Taxa base 30 pedidos/min (1 a cada 2 s) e burst de 15 sem atraso
+    A-&gt;&gt;N: pedidos 1 a 16 em rajada
+    N--&gt;&gt;A: aceites e encaminhados para o users-service (C7)
+    A-&gt;&gt;N: pedido 17 na mesma rajada
+    N--&gt;&gt;A: 429 RATE_LIMIT_EXCEEDED, Retry-After 2
+    Note over A,N: O balde liberta 1 lugar a cada 2 s
+    A-&gt;&gt;N: novo pedido passados 2 s
+    N--&gt;&gt;A: aceite</pre></figure>
+<h3 id="74-cabecalhos-e-parametros">7.4 Cabeçalhos e parâmetros</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th align="left">Cabeçalho / parâmetro</th>
+<th align="left">Direção</th>
+<th align="left">Função</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>X-Correlation-ID</code></td>
+<td align="left">Cliente → Nginx → serviço → evento AMQP → notificação; devolvido ao cliente</td>
+<td align="left">Rastreabilidade ponta-a-ponta; presente nos logs JSON de todos os componentes</td>
+</tr>
+<tr>
+<td align="left"><code>Host</code>, <code>X-Real-IP</code>, <code>X-Forwarded-For</code>, <code>X-Forwarded-Proto</code></td>
+<td align="left">Nginx → serviço</td>
+<td align="left">Origem real do pedido</td>
+</tr>
+<tr>
+<td align="left"><code>X-Instance-Id</code>, <code>X-Service-Name</code></td>
+<td align="left">Serviço → cliente</td>
+<td align="left">Identifica a réplica que respondeu (demo de escalabilidade)</td>
+</tr>
+<tr>
+<td align="left"><code>ETag</code> / <code>If-Match</code></td>
+<td align="left">Serviço ↔ cliente</td>
+<td align="left">Versão do incidente para o OCC</td>
+</tr>
+<tr>
+<td align="left"><code>X-Degraded-Mode: true</code></td>
+<td align="left"><code>incidents-service</code> → cliente</td>
+<td align="left">A operação usou a cache TTL porque o <code>users-service</code> estava indisponível</td>
+</tr>
+<tr>
+<td align="left"><code>Retry-After: 2</code></td>
+<td align="left">Nginx → cliente</td>
+<td align="left">Em respostas <code>429</code> do rate limiting</td>
+</tr>
+<tr>
+<td align="left"><code>proxy_connect_timeout 3s</code>, <code>proxy_send_timeout 10s</code>, <code>proxy_read_timeout 15s</code></td>
+<td align="left">Nginx → upstream</td>
+<td align="left">Tempos limite defensivos</td>
+</tr>
+<tr>
+<td align="left"><code>access_log</code> em JSON</td>
+<td align="left">Nginx → stdout (C21)</td>
+<td align="left">Regista <code>correlation_id</code>, <code>upstream_addr</code>, <code>upstream_status</code> e <code>request_time</code></td>
+</tr>
+</tbody></table></div>
+<hr>
+<h2 id="8-frontend-campus-sentinel">8. Frontend Campus Sentinel</h2>
+<p>A interface web é uma aplicação estática (HTML, CSS e JavaScript sem framework) servida pelo Nginx (C1). Todas as chamadas à API passam pelo mesmo gateway (C2), por isso não há pedidos entre origens diferentes (CORS).</p>
+<h3 id="81-vistas-e-endpoints-chamados">8.1 Vistas e endpoints chamados</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 35</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">flowchart LR
+    subgraph UI[&quot;Campus Sentinel (navegador)&quot;]
+        LOGIN[&quot;Ecrã de login e registo&quot;]
+        OV[&quot;Vista Visão geral&quot;]
+        INC[&quot;Vista Incidentes&lt;br/&gt;+ detalhe do incidente&quot;]
+        NOTI[&quot;Vista Notificações&quot;]
+        USR[&quot;Vista Utilizadores&lt;br/&gt;(só ADMIN)&quot;]
+        HP[&quot;Painel de estado dos serviços&quot;]
+        LS[(&quot;localStorage&lt;br/&gt;cs_token, cs_user,&lt;br/&gt;cs_read_notifs, cs_theme&quot;)]
+    end
+
+    GW[&quot;Nginx :8080&quot;]
+
+    LOGIN --&gt;|&quot;POST /api/users/login&lt;br/&gt;POST /api/users (CAMPUS_USER)&quot;| GW
+    LOGIN --&gt;|&quot;guarda token e utilizador&quot;| LS
+    OV --&gt;|&quot;GET /api/incidents, /api/notifications&quot;| GW
+    INC --&gt;|&quot;GET /api/incidents?filtros&lt;br/&gt;GET /api/incidents/{id}&lt;br/&gt;GET /api/notifications?incident_id&quot;| GW
+    INC --&gt;|&quot;POST /api/incidents&lt;br/&gt;POST /{id}/assign (If-Match)&lt;br/&gt;PATCH /{id}/status (If-Match)&lt;br/&gt;POST /{id}/close (If-Match)&quot;| GW
+    NOTI --&gt;|&quot;GET /api/notifications?event_type&lt;br/&gt;GET /api/notifications/stats&quot;| GW
+    USR --&gt;|&quot;GET /api/users (ADMIN) ou /api/users/me&lt;br/&gt;POST /api/users com JWT ADMIN&quot;| GW
+    HP --&gt;|&quot;GET /api/users, /api/incidents e /api/notifications&lt;br/&gt;/health/ready&quot;| GW
+    LS --&gt;|&quot;Authorization: Bearer token&quot;| GW</pre></figure>
+<h3 id="82-sessao-acoes-e-atualizacao-periodica">8.2 Sessão, ações e atualização periódica</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 36</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">sequenceDiagram
+    autonumber
+    actor P as Pessoa
+    participant FE as app.js
+    participant LS as localStorage
+    participant N as Nginx (C2)
+
+    P-&gt;&gt;FE: abre http://localhost:8080
+    FE-&gt;&gt;N: C1 GET / , app.js, styles.css
+    FE-&gt;&gt;LS: lê cs_token e cs_user
+    alt sem sessão
+        FE--&gt;&gt;P: ecrã de login
+        P-&gt;&gt;FE: email e password
+        FE-&gt;&gt;N: POST /api/users/login
+        N--&gt;&gt;FE: 200 access_token e user
+        FE-&gt;&gt;LS: grava cs_token e cs_user
+    end
+    FE-&gt;&gt;N: refreshAllData (users ou me, incidents, notifications, health)
+    N--&gt;&gt;FE: dados + X-Instance-Id + X-Correlation-ID
+    FE--&gt;&gt;P: vistas adaptadas ao papel e diagnóstico da última réplica
+
+    loop a cada 5 s, com sessão
+        FE-&gt;&gt;N: GET /api/*/health/ready (3 serviços)
+        FE-&gt;&gt;N: GET /api/notifications (nas vistas Visão geral e Notificações)
+    end
+
+    P-&gt;&gt;FE: Assumir incidente (TECHNICIAN)
+    FE-&gt;&gt;N: POST /api/incidents/{id}/assign, If-Match versão atual, technician_id próprio
+    alt 409 VERSION_CONFLICT
+        N--&gt;&gt;FE: 409
+        FE-&gt;&gt;N: recarrega a lista de incidentes
+    else 200
+        N--&gt;&gt;FE: 200 (X-Degraded-Mode mostra aviso se true)
+    end
+
+    alt resposta 401 TOKEN_EXPIRED, INVALID_TOKEN ou MISSING_AUTH_TOKEN
+        FE-&gt;&gt;LS: apaga cs_token e cs_user
+        FE--&gt;&gt;P: volta ao ecrã de login
+    end</pre></figure>
+<hr>
+<h2 id="9-observabilidade">9. Observabilidade</h2>
+<h3 id="91-propagacao-do-x-correlation-id">9.1 Propagação do X-Correlation-ID</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 37</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">flowchart LR
+    C[&quot;Cliente&lt;br/&gt;(pode enviar X-Correlation-ID)&quot;]
+    N[&quot;Nginx&lt;br/&gt;map: header do cliente ou $request_id&quot;]
+    MW[&quot;ObservabilityMiddleware&lt;br/&gt;contextvar correlation_id&quot;]
+    UC[&quot;UsersClient&lt;br/&gt;header X-Correlation-ID em C10&quot;]
+    OB[&quot;outbox_events.payload&lt;br/&gt;campo correlation_id&quot;]
+    AM[&quot;Mensagem AMQP&lt;br/&gt;propriedade correlation_id&quot;]
+    CO[&quot;Consumidor&lt;br/&gt;contextvar correlation_id&quot;]
+    NT[&quot;notifications.correlation_id&quot;]
+    LG[&quot;Todos os logs JSON&lt;br/&gt;campo correlation_id&quot;]
+    R[&quot;Resposta HTTP&lt;br/&gt;header X-Correlation-ID&quot;]
+
+    C --&gt;|&quot;C2&quot;| N --&gt;|&quot;C8 proxy_set_header&quot;| MW
+    MW --&gt; UC
+    MW --&gt; OB --&gt;|&quot;C16&quot;| AM --&gt;|&quot;C17&quot;| CO --&gt; NT
+    MW --&gt; LG
+    CO --&gt; LG
+    N --&gt; LG
+    MW --&gt; R
+    N --&gt;|&quot;add_header always&quot;| R</pre></figure>
+<p>Com o <code>X-Correlation-ID</code> devolvido ao cliente, é possível procurar nos logs de todos os containers as linhas do mesmo pedido, incluindo o processamento assíncrono da notificação.</p>
+<h3 id="92-logs-e-erros-estruturados">9.2 Logs e erros estruturados</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 38</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">flowchart LR
+    subgraph SVC[&quot;Serviços Python (cada réplica)&quot;]
+        L1[&quot;JsonLogFormatter&lt;br/&gt;timestamp, level, service,&lt;br/&gt;instance_id, correlation_id,&lt;br/&gt;message, data, exception&quot;]
+        EH[&quot;Handlers de erro&lt;br/&gt;ServiceError, validação 422,&lt;br/&gt;exceções 500&quot;]
+    end
+    NG[&quot;Nginx&lt;br/&gt;access_log gateway_json&lt;br/&gt;error_log warn&quot;]
+    DE[&quot;Docker Engine&lt;br/&gt;(driver de logs json-file)&quot;]
+    OP[&quot;docker compose logs -f&lt;br/&gt;CI: logs --tail=80 em falha&quot;]
+    CL[&quot;Cliente&quot;]
+
+    L1 --&gt;|&quot;C21 stdout&quot;| DE
+    NG --&gt;|&quot;C21 stdout / stderr&quot;| DE
+    DE --&gt; OP
+    EH --&gt;|&quot;JSON error: code, message,&lt;br/&gt;correlation_id, service,&lt;br/&gt;instance_id, timestamp, details&quot;| CL
+    EH --&gt; L1</pre></figure>
+<hr>
+<h2 id="10-demonstracoes-e-integracao-continua">10. Demonstrações e integração contínua</h2>
+<h3 id="101-como-os-scripts-comunicam-com-o-sistema">10.1 Como os scripts comunicam com o sistema</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 39</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">flowchart LR
+    subgraph SC[&quot;scripts/ (Python, só biblioteca padrão)&quot;]
+        CM[&quot;_common.py&lt;br/&gt;api_request, register_and_login,&lt;br/&gt;rmq_publish, rmq_queue_messages&quot;]
+        SEED[&quot;seed_campus.py&quot;]
+        D1[&quot;demo_e2e.py&quot;]
+        D2[&quot;demo_concurrency.py&quot;]
+        D3[&quot;demo_fault_tolerance.py&quot;]
+        D4[&quot;demo_scalability.py&quot;]
+    end
+
+    GW[&quot;Nginx :8080&quot;]
+    MG[&quot;RabbitMQ Management API&lt;br/&gt;127.0.0.1:15672&quot;]
+    DK[&quot;Docker Engine&quot;]
+
+    SEED --&gt; CM
+    D1 --&gt; CM
+    D2 --&gt; CM
+    D3 --&gt; CM
+    D4 --&gt; CM
+    CM --&gt;|&quot;C3 HTTP/JSON&quot;| GW
+    CM --&gt;|&quot;C4 publish e contagem de filas&quot;| MG
+    D3 --&gt;|&quot;C5 docker compose stop/start&lt;br/&gt;users-service e rabbitmq&quot;| DK</pre></figure>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th align="left">Script</th>
+<th align="left">Comunicações usadas</th>
+<th align="left">O que demonstra</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>seed_campus.py</code></td>
+<td align="left">C3</td>
+<td align="left">5 utilizadores (técnicos criados com o JWT da admin) e 6 incidentes em todos os estados</td>
+</tr>
+<tr>
+<td align="left"><code>demo_e2e.py</code></td>
+<td align="left">C3</td>
+<td align="left">Requisitos funcionais 1–11, RBAC, máquina de estados e 5 eventos ordenados por versão</td>
+</tr>
+<tr>
+<td align="left"><code>demo_concurrency.py</code></td>
+<td align="left">C3, C4</td>
+<td align="left">OCC (200 + 409 entre réplicas, ver 3.7) e idempotência (reenvio de <code>event_id</code>, ver 3.8)</td>
+</tr>
+<tr>
+<td align="left"><code>demo_fault_tolerance.py</code></td>
+<td align="left">C3, C4, C5</td>
+<td align="left">Cache de recurso e <code>503</code>, Outbox com broker em baixo, probes, <em>poison pill</em> na DLQ</td>
+</tr>
+<tr>
+<td align="left"><code>demo_scalability.py</code></td>
+<td align="left">C3</td>
+<td align="left">16 criações em paralelo distribuídas pelas 2 réplicas REST e pelos 2 consumidores</td>
+</tr>
+</tbody></table></div>
+<h3 id="102-demonstracao-de-tolerancia-a-falhas">10.2 Demonstração de tolerância a falhas</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 40</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">sequenceDiagram
+    autonumber
+    participant S as demo_fault_tolerance.py
+    participant DK as Docker Engine
+    participant N as Nginx
+    participant I as incidents-service ×2
+    participant U as users-service
+    participant MQ as RabbitMQ
+    participant NS as notifications-service ×2
+
+    Note over S,NS: Preparação
+    S-&gt;&gt;N: C3 2 criações com o utilizador A (aquece a cache das 2 réplicas)
+
+    Note over S,NS: Cenário A, queda do users-service
+    S-&gt;&gt;DK: C5 docker compose stop users-service
+    S-&gt;&gt;N: C3 POST /api/incidents (utilizador A)
+    N-&gt;&gt;I: C8
+    I-xU: C10 3 tentativas falham
+    I--&gt;&gt;S: 201 + X-Degraded-Mode true (cache)
+    S-&gt;&gt;N: C3 POST /api/incidents (utilizador B, fora da cache)
+    I--&gt;&gt;S: 503 USERS_SERVICE_UNAVAILABLE
+    S-&gt;&gt;DK: C5 docker compose start users-service
+
+    Note over S,NS: Cenário B, queda do RabbitMQ
+    S-&gt;&gt;DK: C5 docker compose stop rabbitmq
+    S-&gt;&gt;N: GET /api/notifications/health/live e /health/ready
+    NS--&gt;&gt;S: live 200, ready 503
+    S-&gt;&gt;N: C3 POST /api/incidents
+    I--&gt;&gt;S: 201 (evento fica PENDING no Outbox)
+    S-&gt;&gt;DK: C5 docker compose start rabbitmq
+    I-&gt;&gt;MQ: C16 relay publica o evento pendente
+    MQ-&gt;&gt;NS: C17 entrega
+    S-&gt;&gt;N: GET /api/notifications?incident_id
+    NS--&gt;&gt;S: notificação presente
+
+    Note over S,NS: Cenário C, poison pill
+    S-&gt;&gt;MQ: C4 publish JSON inválido em campus.incidents
+    MQ-&gt;&gt;NS: C17 entrega
+    NS-&gt;&gt;MQ: C18 nack requeue=false
+    S-&gt;&gt;MQ: C4 GET contagem de notifications.dlq
+    MQ--&gt;&gt;S: mais 1 mensagem na DLQ</pre></figure>
+<h3 id="103-demonstracao-de-escalabilidade">10.3 Demonstração de escalabilidade</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 41</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">sequenceDiagram
+    participant S as demo_scalability.py (6 threads)
+    participant N as Nginx
+    participant I1 as incidents-service-1
+    participant I2 as incidents-service-2
+    participant MQ as RabbitMQ
+    participant N1 as notifications-service-1
+    participant N2 as notifications-service-2
+
+    par 16 POST /api/incidents em paralelo
+        S-&gt;&gt;N: C3 pedidos ímpares
+        N-&gt;&gt;I1: C8 Round-Robin
+    and
+        S-&gt;&gt;N: C3 pedidos pares
+        N-&gt;&gt;I2: C8 Round-Robin
+    end
+    Note over S: conta X-Instance-Id, observado 8 e 8
+    I1-&gt;&gt;MQ: C16 eventos incident.created
+    I2-&gt;&gt;MQ: C16 eventos incident.created
+    par Competing Consumers
+        MQ-&gt;&gt;N1: C17 metade das mensagens
+    and
+        MQ-&gt;&gt;N2: C17 outra metade
+    end
+    S-&gt;&gt;N: C3 GET /api/notifications e /stats
+    Note over S: conta processed_by_instance, observado 8 e 8</pre></figure>
+<h3 id="104-pipeline-de-ci-github-actions">10.4 Pipeline de CI (GitHub Actions)</h3>
+<figure class="dg"><div class="bar"><span>Diagrama 42</span><button type="button" class="zoom">Ampliar</button></div><div class="cv"><p class="wait">A desenhar o diagrama…</p></div><pre class="mmd">flowchart TB
+    PUSH[&quot;push em main, master ou develop&lt;br/&gt;ou pull request&quot;] --&gt; J1
+
+    subgraph J1[&quot;Job unit-tests (ubuntu-latest)&quot;]
+        A1[&quot;checkout&quot;] --&gt; A2[&quot;Python 3.12 + cache pip&quot;] --&gt; A3[&quot;pip install -r requirements-dev.txt&quot;]
+        A3 --&gt; A4[&quot;py_compile de todos os ficheiros .py&quot;] --&gt; A5[&quot;pytest (31 testes)&quot;]
+    end
+
+    J1 --&gt;|&quot;needs: unit-tests&quot;| J2
+
+    subgraph J2[&quot;Job integration-tests (ubuntu-latest)&quot;]
+        B1[&quot;checkout&quot;] --&gt; B2[&quot;docker compose config --quiet&quot;] --&gt; B3[&quot;docker compose up -d --build&quot;]
+        B3 --&gt; B4[&quot;espera até 90 s por /health e 3× /health/ready (C3)&quot;]
+        B4 --&gt; B5[&quot;demo_e2e.py&quot;] --&gt; B6[&quot;demo_concurrency.py&quot;] --&gt; B7[&quot;demo_fault_tolerance.py&quot;] --&gt; B8[&quot;demo_scalability.py&quot;]
+        B8 --&gt; B9[&quot;docker compose down -v (sempre)&quot;]
+        B4 -.-&gt;|&quot;se falhar&quot;| BL[&quot;docker compose logs --tail=80 (C21)&quot;]
+        B5 -.-&gt;|&quot;se falhar&quot;| BL
+        B8 -.-&gt;|&quot;se falhar&quot;| BL
+        BL -.-&gt; B9
+    end</pre></figure>
+<hr>
+<h2 id="11-anexo--superficie-rest-de-cada-servico">11. Anexo — superfície REST de cada serviço</h2>
+<p>Caminhos externos (via gateway). Internamente, o prefixo <code>/api/&lt;serviço&gt;</code> é removido pelo Nginx.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th align="left">Serviço</th>
+<th align="left">Método e caminho</th>
+<th align="left">Autorização</th>
+<th align="left">Comunicações adicionais</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">users</td>
+<td align="left"><code>GET /api/users/.well-known/jwks.json</code></td>
+<td align="left">Pública</td>
+<td align="left">Também usado internamente por C11/C12</td>
+</tr>
+<tr>
+<td align="left">users</td>
+<td align="left"><code>POST /api/users/login</code></td>
+<td align="left">Pública (rate limit)</td>
+<td align="left">C13</td>
+</tr>
+<tr>
+<td align="left">users</td>
+<td align="left"><code>POST /api/users</code></td>
+<td align="left">Pública para <code>CAMPUS_USER</code>; JWT <code>ADMIN</code> para <code>TECHNICIAN</code>/<code>ADMIN</code></td>
+<td align="left">C13</td>
+</tr>
+<tr>
+<td align="left">users</td>
+<td align="left"><code>GET /api/users</code></td>
+<td align="left">JWT <code>ADMIN</code></td>
+<td align="left">C13</td>
+</tr>
+<tr>
+<td align="left">users</td>
+<td align="left"><code>GET /api/users/me</code></td>
+<td align="left">JWT</td>
+<td align="left">C13</td>
+</tr>
+<tr>
+<td align="left">users</td>
+<td align="left"><code>GET /api/users/{user_id}</code></td>
+<td align="left">JWT (próprio ou <code>ADMIN</code>) ou <code>X-Internal-Service-Key</code></td>
+<td align="left">C13; destino de C10</td>
+</tr>
+<tr>
+<td align="left">incidents</td>
+<td align="left"><code>POST /api/incidents</code></td>
+<td align="left">JWT (qualquer papel)</td>
+<td align="left">C10, C14, depois C16</td>
+</tr>
+<tr>
+<td align="left">incidents</td>
+<td align="left"><code>GET /api/incidents</code>, <code>GET /api/incidents/{id}</code></td>
+<td align="left">JWT (<code>CAMPUS_USER</code> só vê os seus)</td>
+<td align="left">C14</td>
+</tr>
+<tr>
+<td align="left">incidents</td>
+<td align="left"><code>POST /api/incidents/{id}/assign</code></td>
+<td align="left">JWT <code>ADMIN</code>/<code>TECHNICIAN</code> + <code>If-Match</code></td>
+<td align="left">C10 (×2), C14, depois C16</td>
+</tr>
+<tr>
+<td align="left">incidents</td>
+<td align="left"><code>PATCH /api/incidents/{id}/status</code></td>
+<td align="left">JWT <code>ADMIN</code>/<code>TECHNICIAN</code> + <code>If-Match</code></td>
+<td align="left">C10, C14, depois C16</td>
+</tr>
+<tr>
+<td align="left">incidents</td>
+<td align="left"><code>POST /api/incidents/{id}/close</code></td>
+<td align="left">JWT <code>ADMIN</code>/<code>TECHNICIAN</code> + <code>If-Match</code></td>
+<td align="left">C10, C14, depois C16</td>
+</tr>
+<tr>
+<td align="left">notifications</td>
+<td align="left"><code>GET /api/notifications</code>, <code>GET /api/notifications/{id}</code></td>
+<td align="left">JWT (<code>CAMPUS_USER</code> só vê as dos seus incidentes)</td>
+<td align="left">C15</td>
+</tr>
+<tr>
+<td align="left">notifications</td>
+<td align="left"><code>GET /api/notifications/stats</code></td>
+<td align="left">JWT <code>ADMIN</code>/<code>TECHNICIAN</code></td>
+<td align="left">C15</td>
+</tr>
+<tr>
+<td align="left">todos</td>
+<td align="left"><code>GET /api/&lt;serviço&gt;/health/live</code>, <code>/health/ready</code>, <code>/health</code></td>
+<td align="left">Pública</td>
+<td align="left"><code>ready</code> verifica a BD (C13/C14/C15) e, conforme o serviço, o broker</td>
+</tr>
+</tbody></table></div>
+
+</div></main>
+<footer class="band"><div class="wrap">Gerado a partir de <code>docs/relatorio-comunicacao.md</code>. Diagramas desenhados com Mermaid; use Ampliar para ver cada um em tamanho real.</div></footer>
+<div id="zoom" role="dialog" aria-modal="true" aria-label="Diagrama ampliado"><div class="top"><span id="ztitle">Diagrama</span><button type="button" id="zclose">Fechar</button></div><div class="body" id="zbody"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js"></script>
+<script>
+{
+  const root = document.documentElement;
+  const figs = [...document.querySelectorAll("figure.dg")];
+  figs.forEach((f) => { f.dataset.src = f.querySelector("pre.mmd").textContent; });
+  const dark = () => { const t = root.dataset.theme; return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
+  const font = "Overpass, system-ui, sans-serif";
+  const light = { background: "#ffffff", primaryColor: "#eaf6fa", primaryTextColor: "#13242e", primaryBorderColor: "#a8551b", lineColor: "#13242e", secondaryColor: "#f6f2e3", tertiaryColor: "#fbfbf2", clusterBkg: "#f4fafc", clusterBorder: "#7fb6c8", edgeLabelBackground: "#ffffff", textColor: "#13242e", actorBkg: "#eaf6fa", actorBorder: "#a8551b", actorTextColor: "#13242e", signalColor: "#13242e", signalTextColor: "#13242e", noteBkgColor: "#fff1e3", noteBorderColor: "#a8551b", noteTextColor: "#13242e", labelBoxBkgColor: "#eaf6fa", labelBoxBorderColor: "#a8551b", activationBkgColor: "#bfe3ee", fontFamily: font };
+  const night = { background: "#102630", primaryColor: "#173a49", primaryTextColor: "#e8f1f3", primaryBorderColor: "#e39a62", lineColor: "#bfe3ee", secondaryColor: "#1d3a44", tertiaryColor: "#102630", clusterBkg: "#0f2c38", clusterBorder: "#3f7487", edgeLabelBackground: "#102630", textColor: "#e8f1f3", actorBkg: "#173a49", actorBorder: "#e39a62", actorTextColor: "#e8f1f3", signalColor: "#bfe3ee", signalTextColor: "#e8f1f3", noteBkgColor: "#33261a", noteBorderColor: "#e39a62", noteTextColor: "#f6e6d4", labelBoxBkgColor: "#173a49", labelBoxBorderColor: "#e39a62", labelTextColor: "#e8f1f3", loopTextColor: "#e8f1f3", activationBkgColor: "#24596b", attributeBackgroundColorOdd: "#14323e", attributeBackgroundColorEven: "#102630", fontFamily: font };
+  let busy = false, again = false, run = 0;
+  const draw = async () => {
+    if (!window.mermaid) { figs.forEach((f) => { f.classList.add("raw"); f.querySelector(".cv").textContent = "Não foi possível carregar o Mermaid. Código do diagrama:"; }); return; }
+    if (busy) { again = true; return; }
+    busy = true; run++;
+    try { await Promise.all([document.fonts.load("400 16px Overpass"), document.fonts.load("600 16px Overpass")]); await document.fonts.ready; } catch (e) {}
+    const d = dark();
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "base", darkMode: d, themeVariables: d ? night : light, fontFamily: font, flowchart: { useMaxWidth: false, htmlLabels: true }, sequence: { useMaxWidth: false }, er: { useMaxWidth: false }, state: { useMaxWidth: false } });
+    for (const [i, f] of figs.entries()) {
+      const cv = f.querySelector(".cv");
+      try {
+        const { svg } = await mermaid.render("mmd" + run + "x" + i, f.dataset.src);
+        cv.innerHTML = svg;
+        const s = cv.querySelector("svg");
+        const w = s.viewBox.baseVal.width || s.getBBox().width;
+        f.dataset.w = w;
+        s.removeAttribute("height");
+        s.style.width = "100%";
+        s.style.height = "auto";
+        s.style.maxWidth = w + "px";
+        s.style.minWidth = Math.min(w, 640) + "px";
+        f.classList.remove("raw");
+      } catch (e) {
+        cv.textContent = "Não foi possível desenhar este diagrama. Código:";
+        f.classList.add("raw");
+      }
+    }
+    busy = false;
+    if (again) { again = false; draw(); }
+  };
+  const zoom = document.getElementById("zoom");
+  const zbody = document.getElementById("zbody");
+  const close = () => { zoom.classList.remove("on"); zbody.textContent = ""; };
+  figs.forEach((f) => {
+    f.querySelector(".zoom").addEventListener("click", () => {
+      const s = f.querySelector(".cv svg");
+      if (!s) return;
+      const c = s.cloneNode(true);
+      c.style.width = f.dataset.w + "px";
+      c.style.maxWidth = "none";
+      c.style.minWidth = "0";
+      zbody.replaceChildren(c);
+      document.getElementById("ztitle").textContent = f.querySelector(".bar span").textContent;
+      zoom.classList.add("on");
+      document.getElementById("zclose").focus();
+    });
+  });
+  document.getElementById("zclose").addEventListener("click", close);
+  addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+  const themeObs = new MutationObserver(draw);
+  themeObs.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+  draw();
+}
+</script>
+</body>
+</html>

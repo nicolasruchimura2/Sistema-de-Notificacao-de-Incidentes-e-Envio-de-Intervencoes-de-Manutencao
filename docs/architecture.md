@@ -33,7 +33,7 @@ Este documento reúne a fundamentação técnica, as decisões arquiteturais (AD
 | **Coordenação** | OCC (`version`/`ETag`/`If-Match`) + Idempotência (`UNIQUE event_id`) | Evita *lost updates* sem locks globais e protege contra duplicações *at-least-once*. |
 | **Tolerância a falhas** | Timeout + Retry/Backoff + Cache TTL fallback + Transactional Outbox (+ *pruning*) + Retry Queue/DLQ + Probes `/health/live` & `/health/ready` | Protege chamadas REST inter-serviços, indisponibilidade do broker, mensagens envenenadas e evita *restart loops*. |
 | **Escalabilidade** | Nginx Load Balancer (2× `incidents-service`) + *Competing Consumers* (2× `notifications-service`) | Demonstra escala horizontal tanto na camada síncrona (HTTP) como na assíncrona (AMQP). |
-| **Qualidade, Segurança & UX** | Suíte unitária `pytest` (30 testes) + CI real em `.github/workflows/ci.yml` (sobe Docker Compose e corre as 4 demos) + `seed_campus.py` + Frontend **Campus Sentinel** | RBAC no servidor em todos os `GET` e mutações, `X-Internal-Service-Key` inter-serviços, proteção anti-escalada, RabbitMQ restrito a `127.0.0.1` e TTL de cache reduzido para `60s`. |
+| **Qualidade, Segurança & UX** | Suíte unitária `pytest` (31 testes) + CI real em `.github/workflows/ci.yml` (sobe Docker Compose e corre as 4 demos) + `seed_campus.py` + Frontend **Campus Sentinel** | RBAC no servidor em todos os `GET` e mutações, `X-Internal-Service-Key` inter-serviços, proteção anti-escalada, RabbitMQ restrito a `127.0.0.1` e TTL de cache reduzido para `60s`. |
 
 ---
 
@@ -131,6 +131,6 @@ Esta arquitetura demonstra solidamente escalabilidade horizontal na camada de ap
 
 > *Adapte e complete este bloco no relatório final de acordo com a participação efetiva do grupo.*
 
-- **Ferramenta utilizada:** Antigravity (assistente de IA).
+- **Ferramenta utilizada:** Antigravity (assistente de IA); Claude Code (Anthropic) na revisão final do projeto face ao enunciado, na correção da documentação (`README.md`, `docs/architecture.md`) e na elaboração do relatório de diagramas de comunicação (`docs/relatorio-comunicacao.md`).
 - **Tipo de apoio obtido:** Discussão de alternativas arquiteturais (ADRs), estruturação dos serviços FastAPI, implementação de autenticação JWT, configuração de Docker Compose/Nginx/RabbitMQ, criação de testes automatizados (`pytest`), scripts de demonstração e revisão da documentação técnica.
 - **Validação e autoria do grupo:** Todas as decisões técnicas (divisão de serviços, escolha de RabbitMQ, *Database-per-Service*, OCC, *Transactional Outbox*, probes *liveness/readiness*, fallback por cache e análise crítica de limitações) foram selecionadas, revistas, testadas e compreendidas pelos elementos do grupo, que assumem total responsabilidade técnica pelo trabalho entregue e pela sua defesa oral.

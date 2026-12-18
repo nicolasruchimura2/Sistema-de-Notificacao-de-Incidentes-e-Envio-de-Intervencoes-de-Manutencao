@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import logging
+import math
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, Header, Query, Response, status
@@ -196,6 +197,71 @@ async def _load_incident_or_404(
     return incident
 
 
+# Namespace do advisory lock por utilizador (distinto dos locks de arranque 1001/2001/3001)
+_CREATE_RATE_LIMIT_LOCK_NAMESPACE = 4001
+
+
+def _retry_after_seconds(
+    oldest_in_window: datetime, now: datetime, window_seconds: int
+) -> int:
+    """Segundos até o incidente mais antigo da janela sair dela (mínimo 1)."""
+    remaining = (
+        oldest_in_window + timedelta(seconds=window_seconds) - now
+    ).total_seconds()
+    return max(1, math.ceil(remaining))
+
+
+async def _enforce_create_rate_limit(db: AsyncSession, reporter_id: uuid.UUID) -> None:
+    """
+    Limita quantos incidentes um utilizador pode criar numa janela deslizante.
+
+    Cada incidente gera notificações, por isso o limite trava o spam na origem.
+    A contagem vem da tabela `incidents`, partilhada pelas 2 réplicas. O advisory
+    lock por utilizador (libertado no COMMIT/ROLLBACK) serializa pedidos paralelos
+    do mesmo utilizador, para que não leiam todos a mesma contagem e passem o limite.
+    """
+    limit = settings.incident_create_limit
+    if limit <= 0:
+        return
+    window = settings.incident_create_window_seconds
+
+    await db.execute(
+        select(
+            func.pg_advisory_xact_lock(
+                _CREATE_RATE_LIMIT_LOCK_NAMESPACE, func.hashtext(str(reporter_id))
+            )
+        )
+    )
+    now = datetime.now(timezone.utc)
+    count, oldest = (
+        await db.execute(
+            select(func.count(Incident.id), func.min(Incident.created_at)).where(
+                Incident.reporter_id == reporter_id,
+                Incident.created_at > now - timedelta(seconds=window),
+            )
+        )
+    ).one()
+    if count < limit:
+        return
+
+    retry_after = _retry_after_seconds(oldest, now, window)
+    window_text = f"{window // 60} minutos" if window % 60 == 0 else f"{window} segundos"
+    raise ServiceError(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        code="RATE_LIMIT_EXCEEDED",
+        message=(
+            f"Limite de {limit} incidentes por {window_text} atingido. "
+            f"Tente novamente dentro de {retry_after} segundos."
+        ),
+        details={
+            "limit": limit,
+            "window_seconds": window,
+            "retry_after_seconds": retry_after,
+        },
+        headers={"Retry-After": str(retry_after)},
+    )
+
+
 @router.get("/health/live", tags=["Health"], summary="Liveness probe")
 async def liveness_check():
     """Confirma que o processo FastAPI está vivo (não depende de sistemas externos)."""
@@ -259,6 +325,7 @@ async def create_incident(
     """
     actor, from_cache = await users_client.get_user(auth_actor.user_id)
     ensure_role(actor.role, ALL_ROLES, "create_incident")
+    await _enforce_create_rate_limit(db, actor.id)
 
     now = datetime.now(timezone.utc)
     incident = Incident(

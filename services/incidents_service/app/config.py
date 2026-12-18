@@ -29,5 +29,10 @@ class Settings(BaseSettings):
     outbox_retention_hours: int = 24
     outbox_prune_interval_seconds: int = 300
 
+    # Rate limit por utilizador na criação de incidentes (anti-spam de notificações).
+    # Janela deslizante partilhada pelas réplicas via PostgreSQL; limite <= 0 desativa.
+    incident_create_limit: int = 20
+    incident_create_window_seconds: int = 600
+
 
 settings = Settings()

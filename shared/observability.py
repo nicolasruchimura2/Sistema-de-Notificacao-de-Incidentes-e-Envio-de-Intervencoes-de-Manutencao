@@ -90,12 +90,14 @@ class ServiceError(Exception):
         code: str,
         message: str,
         details: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
         self.code = code
         self.message = message
         self.details = details or {}
+        self.headers = headers or {}
 
 
 def build_error_payload(
@@ -168,6 +170,7 @@ def register_observability(app: FastAPI, service_name: str, instance_id: str) ->
                 details=exc.details,
             ),
             headers={
+                **exc.headers,
                 "X-Correlation-ID": get_correlation_id(),
                 "X-Instance-Id": instance_id,
                 "X-Service-Name": service_name,
